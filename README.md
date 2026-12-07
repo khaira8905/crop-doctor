@@ -77,19 +77,20 @@ Environment variables on Vercel (server side only; none of them may start with `
 ## How it works
 
 1. The farmer picks the crop, then takes or chooses a photo.
-2. A small image model (MobileNetV2, 12 MB) runs **on the phone** with onnxruntime-web. It scores the centre of the photo and its mirror image and averages the two.
-3. Only the diseases of the chosen crop are considered. The app answers in three ways:
-   - **sure enough**: the disease with its full treatment card, marked "Very likely" or "Likely" (the bands are set on held-out field photos so that "Very likely" is right about 9 times in 10),
-   - **not sure**: it shows the two or three closest matches and tips for a better photo instead of guessing,
-   - **does not look like a leaf we know / may be another crop**: it says so. Plain or black photos (almost no contrast) are not judged at all.
-   - **paddy and sugarcane** are marked as trial crops: their results never say "Very likely" and carry a note to confirm with an agriculture officer before spraying (see the accuracy section).
+2. A small image model (MobileNetV2, 15 MB) runs **on the phone** with onnxruntime-web. It scores the centre of the photo and its mirror image and averages the two.
+3. The app answers in one of these ways:
+   - **not a crop photo**: a small check on the image features catches photos of people, vehicles, animals, rooms and the like, and says "This is not a photo of a crop leaf", with what it looks like when it can tell ("It looks like a vehicle"). Plain or black photos (almost no contrast) are not judged at all.
+   - **another crop**: if the photo is clearly a different crop the app knows, it says so ("This looks like cauliflower, not wheat"), shows that crop's result and offers to check again with the right crop. If it is not clearly any crop it knows, it says the photo may be of another crop.
+   - **sure enough**: only the diseases of the chosen crop are considered; the disease with its full treatment card, marked "Very likely" or "Likely" (the bands are set on held-out field photos so that "Very likely" is right about 9 times in 10),
+   - **not sure**: it shows the two or three closest matches, tips for a better photo and whom to call (Kisan Call Centre, 6 am to 10 pm, or the district KVK) instead of guessing.
+   - **trial crops** (paddy, sugarcane and most vegetables): results never say "Very likely" and carry a note to confirm with an agriculture officer before spraying (see [Trial crops](#trial-crops)).
 4. The text and doses come from `src/data/catalog.ts` (doses, products, repeat interval) and `src/locales/*.ts` (all words). The model never writes advice; it only picks a class.
 
 | Folder | What is there |
 |---|---|
 | `src/data/catalog.ts` | Crops, diseases, spray products and doses (per litre), nutrient rules |
-| `src/locales/` | One file per language: every word on screen and all disease/nutrient text |
-| `src/lib/diagnose.ts` | Turns model scores into "disease / healthy / not sure / other crop" |
+| `src/locales/` | One file per language (vegetable diseases in `veg.en.ts`, `veg.hi.ts`): every word on screen and all disease/nutrient text |
+| `src/lib/diagnose.ts` | Turns model scores into "disease / healthy / not sure / another crop / not a crop" |
 | `src/lib/model.ts` | Loads and runs the model in the browser |
 | `src/lib/tools.ts` | The spray calculator's sums and the spray-weather rules (Open-Meteo forecast, rating each hour, best time) |
 | `src/components/CropGuide.tsx`, `SprayCalc.tsx`, `SprayWeather.tsx` | The crop guide, spray calculator and spray-weather screens |
@@ -115,67 +116,77 @@ Photos are stored in a private bucket and shown to testers through links that ex
 
 ## Crops and accuracy
 
-Photo check, 53 classes:
+The photo check has 99 classes on 26 crops. The crop picker lists the crops most grown in Uttar Pradesh first.
 
 | Crop | Problems the photo check knows |
 |---|---|
 | **Wheat** (गेहूँ) | rust (yellow, brown or black), powdery mildew, head scab (on the ear), healthy |
-| **Sugarcane** (गन्ना) — **trial** | red rot, mosaic, rust, yellow leaf, healthy |
-| **Paddy** (धान; the rice plant, *Oryza sativa*) — **trial** | blast, brown spot, bacterial leaf blight, leaf scald, sheath blight, healthy |
-| Tomato, potato, maize, capsicum, apple, grape, citrus (greening only), peach, cherry, strawberry, pumpkin/squash | the PlantVillage diseases of each crop |
+| **Paddy** (धान; the rice plant, *Oryza sativa*): **trial** | blast, brown spot, bacterial leaf blight, leaf scald, sheath blight, healthy |
+| **Sugarcane** (गन्ना): **trial** | red rot, mosaic, rust, yellow leaf, healthy |
+| **Potato** (आलू) | early blight, late blight, healthy |
+| **Black gram, urad** (उड़द) | yellow mosaic, leaf crinkle, leaf spot, powdery mildew, healthy |
+| **Cauliflower** (फूलगोभी) | black rot, Alternaria leaf spot, downy mildew, caterpillar holes, healthy |
+| Bottle gourd (लौकी): trial | Alternaria leaf blight, anthracnose, downy mildew, mosaic, healthy |
+| Brinjal (बैंगन): trial | leaf spot, mosaic, insect damage, white mould, wilt, healthy |
+| Okra (भिंडी): trial | leaf spot, downy mildew, leaf curl and yellow vein mosaic, healthy |
+| Chilli (मिर्च): trial | leaf spot, leaf curl (thrips and mites), powdery mildew, healthy |
+| Onion (प्याज): trial | leaf blight (Stemphylium and purple blotch), iris yellow spot, healthy |
+| Pumpkin (कद्दू): trial | bacterial leaf spot, downy mildew, mosaic, powdery mildew, healthy |
+| Ridge or sponge gourd (तोरई): trial | Alternaria, angular leaf spot, insect damage, mosaic, healthy |
+| Radish (मूली): trial | Alternaria black leaf spot, downy mildew, flea beetle, mosaic, healthy |
+| Tomato, maize, capsicum, apple, grape, citrus (greening only), peach, cherry, strawberry | the PlantVillage diseases of each crop |
+
+**Advice only** (crop guide, no photo check): mustard, peas, spinach, lentil and cucumber. There was no usable open photo set for them: the lentil photos are small stretched copies, and the cucumber set is mostly copies of the same photos, so copies would have landed in both training and test.
 
 For other crops the app offers the nutrient check and the Kisan Call Centre.
 
 ### How good is it?
 
-Measured with `ml/eval_app.py`, which runs the exported model the way the app does (photo and mirror image, the farmer's crop, the same rules as `diagnose.ts`), on test photos never used for training or tuning:
+Measured with `ml/eval_app.py`, which runs the exported model the way the app does (photo and mirror image, the farmer's crop, the same rules as `diagnose.ts`), on test photos never used for training or tuning (December 2026 model):
 
 | Test photos | Photos | App gives an answer | …and it is right | "Very likely" is right | Right overall* |
 |---|---|---|---|---|---|
-| Wheat, field photos | 1,200 | 96 % | 92 % | 99 % | 88 % |
-| Sugarcane (trial), three collections | 892 | 97 % | 90 % | never said | 88 % |
-| · smartphone photos, Daphal & Koli | 578 | 96 % | 86 % | never said | 83 % |
-| · Shikalgar et al. (rust, yellow leaf, healthy only) | 209 | 100 % | 99 % | never said | 99 % |
-| · Thite et al. (rust, yellow leaf, healthy only) | 105 | 98 % | 98 % | never said | 96 % |
-| Paddy leaf close-ups (trial) | 132 | 88 % | 70 % | never said | 61 % |
-| Other crops, field photos (PlantDoc) | 210 | 85 % | 73 % | 85 % | 61 % |
+| Wheat, two collections | 1,503 | 96 % | 89 % | 97 % | 86 % |
+| Paddy (trial), three collections | 489 | 92 % | 76 % | never said | 70 % |
+| Sugarcane (trial), four collections | 928 | 96 % | 91 % | never said | 88 % |
+| Potato, field photos (Indonesia; late blight and healthy) | 82 | 98 % | 99 % | 100 % | 96 % |
+| Black gram, two collections | 696 | 98 % | 99 % | 100 % | 97 % |
+| Cauliflower, three collections | 492 | 98 % | 87 % | 97 % | 85 % |
+| Bottle gourd (trial), two collections | 303 | 96 % | 83 % | 95 % | 80 % |
+| Brinjal (trial) | 613 | 61 % | 75 % | never said | 45 % |
+| Okra (trial) | 225 | 94 % | 88 % | never said | 82 % |
+| Chilli (trial) | 64 | 100 % | 88 % | never said | 88 % |
+| Onion (trial) | 119 | 97 % | 80 % | never said | 78 % |
+| Pumpkin (trial) | 300 | 94 % | 82 % | never said | 77 % |
+| Ridge or sponge gourd (trial) | 183 | 92 % | 77 % | never said | 71 % |
+| Radish (trial) | 420 | 100 % | 100 % | never said | 100 % |
+| Other crops, field photos (PlantDoc) | 210 | 86 % | 73 % | 83 % | 63 % |
 
-\* right answers out of all photos; the rest are "Not sure" or wrong. On lab photos (PlantVillage, 10,758 held-out photos, plain background) the model's top pick for the chosen crop is right 97 % of the time.
+\* right answers out of all photos; the rest are "Not sure" or wrong. Trial crops never say "Very likely" in the app.
 
-**These numbers are optimistic.** The test photos come from the same collections as the training photos (same fields, cameras and season; near-copies were kept on one side of the split). A new farm is more like a collection the model has never seen, and there it does much worse:
+**These numbers are optimistic.** The test photos come from the same collections as the training photos (same fields, cameras and season; near-copies were kept on one side of the split). A new farm is more like a collection the model has never seen, and there it does worse. Most vegetable collections are from Bangladesh, a few from India; the radish photos, for example, are so alike that 100 % says little about a field in Uttar Pradesh. That is why every crop with a single collection is a trial crop.
 
-- **Sugarcane.** The previous model, trained on one collection only, was right on 41 % of the Shikalgar photos and 9 % of the Thite photos (it called most healthy leaves red rot, because of the background). That is why the two collections were added. In a test that leaves one whole collection out (a simpler model on the same image features), training on one collection gave 55 % and 26 % right on the other two, and training on two gave 66 % and 44 %. More collections help, but a new farm will still see more mistakes than the table shows, so sugarcane is now a **trial crop** too.
-- **Wheat** has only one collection, so this test cannot be done; expect less than 88 % in other fields. The wheat photos are small (224×224).
-- **Paddy**: see below.
+By collection, for the crops with more than one: paddy close-ups 73 %, Bangladesh 2025 field photos 65 %, Rifat et al. 72 %; sugarcane Daphal & Koli 83 %, Thite 89 %, Shikalgar 100 %, Kolase & Jadhav 95 %; bottle gourd Billah 66 %, Nirob 99 %; cauliflower 83–100 %; black gram 92–98 %.
 
-The current model (December 2026) against the previous one, on test photos that neither of them trained on: wheat 88 % vs 89 % right overall (1,200 photos), sugarcane from the first collection 82 % vs 86 % (99 photos), paddy close-ups 55 % vs 59 % (80 photos). The differences are 3 to 4 photos on the smaller sets, so about the same there, and much better on the new sugarcane collections.
+**Paddy photos from Bangladesh.** Two more paddy collections (Bangladesh, field photos) were tried in December 2026 by training with and without them and testing on photos that neither version trained on. Without them the model was right on 85 % of the close-ups, 48 % of the 2025 field photos and 18 % of the Rifat photos; with them 79 %, 68 % and 74 %. So they are in the shipped model. (Earlier tries with other paddy sets did not help; see below.)
 
-By disease (crop chosen, the model's top pick):
+By disease (crop chosen, the model's top pick, held-out photos): most are 75 % or more. The weak ones are brinjal leaf spot (31 %) and white mould (1 of 9 photos), okra leaf curl (47 %), ridge gourd angular leaf spot (47 %), pumpkin bacterial leaf spot (53 %), bottle gourd Alternaria (58 %), paddy bacterial leaf blight (59 %), and on the few PlantDoc field photos tomato leaf mould, tomato mosaic virus, maize grey leaf spot and potato early blight (under 40 %). The full list is printed by `train_head.py`.
 
-| Crop | Works well (75 % or more) | Fair (50–74 %) | Weak (under 50 %) |
-|---|---|---|---|
-| Wheat (300 photos each) | head scab 93 %, healthy 90 %, powdery mildew 89 %, rust 86 % | | |
-| Sugarcane (69–325 each) | rust 92 %, yellow leaf 91 %, mosaic 90 %, healthy 86 % | red rot 74 % | |
-| Paddy (13–44 each) | healthy 100 %, sheath blight 86 % | brown spot 70 % | **bacterial leaf blight 29 %, blast 27 %, leaf scald 15 %** |
-| Others (PlantDoc, about 10 each, so rough) | apple cedar rust 90 %, apple scab 80 %, capsicum bacterial spot 100 %, grape black rot 88 %, potato late blight 75 %, pumpkin powdery mildew 100 %; healthy apple, grape, cherry, peach, strawberry and capsicum leaves 89–100 % | tomato late blight 70 %, tomato yellow leaf curl 67 %, tomato septoria 64 %, potato early blight 62 %, tomato early blight 56 %, maize common rust 50 % | maize northern leaf blight 42 %, healthy tomato 38 %, tomato bacterial spot 33 %, tomato mosaic virus 30 %, tomato leaf mould 17 % (6 photos), maize grey leaf spot 0 % (4 photos) |
+**Photos that are not crops.** A small check on the image features (trained on 2,212 COCO photos of people, vehicles, animals, rooms and food, with no plants in them) says "This is not a photo of a crop leaf" and, when it can tell, what the photo looks like ("It looks like a vehicle"). On held-out COCO photos it says so for 99 % (with any crop picked, the app gives a crop answer for at most 1 in 500); it turns away none of the crop test photos above. Of 15 harder test images (a building and a flower, close crops of them, noise, plain colours, the app icon), 13 are refused for wheat, paddy and sugarcane and 11 for tomato. Plain, black and very dark photos are never judged.
 
-Nine diseases have no field test photos and were checked only on lab photos: apple black rot, cherry powdery mildew, grape esca and leaf blight, citrus greening, peach bacterial spot, strawberry leaf scorch, tomato spider mites and tomato target spot.
+**Picking the wrong crop.** If the photo is clearly another crop the app knows (that crop gets 86 % or more of the model's weight), it says so ("This looks like cauliflower, not wheat"), shows that crop's result (never "Very likely") and offers to check again with the right crop. When the farmer picks the wrong crop, the app names the right crop for 73–100 % of the photos of most crops (brinjal 56 %, potato 66 %, PlantDoc 38 %), and gives an answer for the wrong crop for at most 10 % (paddy 7 %, potato 10 %, PlantDoc 9 %). When the named crop is above that line, it is right 99–100 % of the time (90 % on PlantDoc). Tomato and apple have very low "is this the crop" floors, so another crop's leaf can still get a tomato answer.
 
-**Picking the wrong crop.** If the farmer picks another crop than the one in the photo, the app still gives a confident answer for 8 % of wheat photos, 1 % of sugarcane, 3 % of paddy and 11 % of the other field photos; otherwise it says "may be another crop" or "not sure".
+### Trial crops
 
-**Photos that are not leaves** (15 test images: a building and a flower, close crops of them, noise, plain colours, the app icon): all 15 are refused when the crop is sugarcane, and 13 for wheat, paddy and tomato. The ones that get through are close crops of the flower and building photos that show green plants. Plain, black and very dark photos are never judged. Screenshots of the app's own screens, which show leaf photos on a white page, can still fool it.
+Their results never say "Very likely", and every result tells the farmer to confirm with the agriculture officer, KVK or Kisan Call Centre before spraying. A crop is a trial crop if it was right much less often on farms it had not seen (paddy, sugarcane), was right on fewer than 8 photos in 10 on its own test photos, or had all its photos from one collection, so it could not be tested on photos from elsewhere: paddy, sugarcane, bottle gourd, okra, brinjal, chilli, onion, pumpkin, ridge gourd and radish.
 
-### Why paddy and sugarcane are trial crops
+**Sugarcane.** A model trained on one collection was right on 41 % of the Shikalgar photos and 9 % of the Thite photos (it called most healthy leaves red rot, because of the background). In a test that leaves one whole collection out (a simpler model on the same image features), training on one collection gave 55 % and 26 % right on the other two, and training on two gave 66 % and 44 %. More collections help, but a new farm will still see more mistakes than the table shows.
 
-Their results never say "Very likely", and every result tells the farmer to confirm with the agriculture officer, KVK or Kisan Call Centre before spraying. Sugarcane: see above. Paddy:
+**Paddy.** The first paddy photos were 897 close-ups of single leaves, taken in five sessions on four days in October 2023. Trained on four sessions and tested on the fifth (each in turn), the model was right 57 % of the time. Three more open collections (Sethy et al. from Odisha, Dhan-Shomadhan from Bangladesh, Shakeel et al.; about 6,200 photos) were tried and left out: trained on all the others and tested on one it had not seen, the model was right on only 18–45 %, and with them the app's model got worse on the close-ups and on wheat (see the note in `ml/train_head.py`). The larger Paddy Doctor collection (whole-plant photos) was dropped too: it was right only 34 % of the time on field visits it had not seen. The two Bangladesh field collections now in the model did help (see above), but paddy stays a trial crop.
 
-The paddy photos used are 897 close-ups of single leaves, taken in five sessions on four days in October 2023. The test above keeps photos taken in the same minute together, but photos from one session still look alike, so it is optimistic. In a stricter test, trained on four sessions and tested on the fifth (each in turn), the model was right 57 % of the time: healthy, brown spot and sheath blight about 75–80 %, but blast 18 %, leaf scald 12 % and bacterial leaf blight 6 %.
+**Brinjal** gives an answer for only 61 % of its test photos and says "Not sure" for the rest; with an answer it is right 75 % of the time.
 
-More paddy photos were tried in December 2026: three more open collections (Sethy et al. from Odisha, Dhan-Shomadhan from Bangladesh, Shakeel et al.; about 6,200 photos of blast, brown spot, bacterial leaf blight, leaf scald and sheath blight). They did not help. Trained on all the other collections and tested on one it had not seen (a simpler model on the same image features), the model was right on 20 % of the close-ups, 18 % of Dhan-Shomadhan and 45 % of Sethy (trained on the close-ups alone: 24 % and 23 %). With them, the app's model got much worse on the close-ups (on 30 test photos that neither version trained on, 7 % right instead of 33 %) and a little worse on wheat (85 % instead of 89 %), so they were left out (see the note in `ml/train_head.py`). The open paddy photo sets differ so much (background, camera, how the leaf is held) that a model learns the collection more than the disease.
-
-The larger Paddy Doctor collection (whole-plant photos) was also tried and dropped earlier: a model trained on it was right only 34 % of the time on field visits it had not seen, and its image features could tell the rice variety apart 93 % of the time. This is why tungro, hispa, downy mildew, bacterial leaf streak, panicle blight and stem borer damage are not in the photo check.
-
-What would help most: a few hundred photos per paddy and sugarcane disease from your own fields, on different days, each confirmed by a plant-protection expert. Field test mode collects exactly these (see [`docs/FIELD_TEST.md`](docs/FIELD_TEST.md), "After the test").
+What would help most: a few hundred photos per disease from your own fields, on different days, each confirmed by a plant-protection expert. Field test mode collects exactly these (see [`docs/FIELD_TEST.md`](docs/FIELD_TEST.md), "After the test"), and the guide also explains a quick check with local farmers and dealers when no KVK is near.
 
 ## Add a language
 
@@ -210,10 +221,15 @@ for set in sugarcane_leaf_disease_classification sugarcane_disease_classificatio
   done
 done
 python unpack_hf.py        # parquet -> data/hf_img/<collection>/<class>/*.jpg and data/hf_img/index.csv
+python unpack_more.py      # vegetables, black gram, and more wheat, paddy, sugarcane and potato -> data/more_img/
+python get_not_crops.py    # COCO photos with no plants in them, for the "not a crop" check -> data/coco/
+curl -L -o data/imagenet_class_index.json https://storage.googleapis.com/download.tensorflow.org/data/imagenet_class_index.json
+mkdir -p data/nltk/corpora && curl -L -o data/nltk/corpora/wordnet.zip https://raw.githubusercontent.com/nltk/nltk_data/gh-pages/packages/corpora/wordnet.zip
+python imagenet_groups.py  # which ImageNet classes are vehicles, animals, people ... -> imagenet_groups.json
 python extract_all.py      # cache image features for PlantVillage and PlantDoc (with augmented copies)
-python extract_new.py      # ... and for wheat, sugarcane (all three collections) and paddy
+python extract_new.py      # ... and for wheat, sugarcane, paddy, every more_<crop> set and the COCO photos
 python train_head.py       # classifier head, calibration, thresholds -> export/
-python eval_app.py export  # check it the way the app uses it, per crop, plus photos that are not leaves
+python eval_app.py export  # check it the way the app uses it, per crop and collection, wrong crop picked, COCO photos
 cp export/crop-disease-fp32.onnx ../public/model/crop-disease.onnx
 cp export/meta.json ../public/model/meta.json   # the app ignores the extra report fields
 ```
@@ -224,7 +240,7 @@ The `sugarcane_disease_classification` mirror (Shikalgar et al.) was no longer p
 
 `finetune.py` also trains the last 30 layers of the image model on field and lab photos (CPU, about 30 minutes). It was written for the first 38 classes and stops with a message until it is updated for wheat, sugarcane and paddy. With the data of the time it did not help: field accuracy stayed the same within noise (62 % vs 61 % right answers overall), and it was worse at refusing photos that are not leaves (it refused 10 of 26 non-leaf images, against 17 for the current model). So the shipped model is the one from `train_head.py`. Try `finetune.py` again once there are more field photos.
 
-The splits keep photos of the same leaf together (PlantVillage leaf groups), and the PlantDoc test set is only used for the final report, so the numbers above are not inflated by leakage. `compare_backbones.py` records why MobileNetV2 was chosen over EfficientNet-Lite4.
+The splits keep photos of the same leaf together (PlantVillage leaf groups; boxes cut from one photo and near-copies in the other collections), and the PlantDoc test set is only used for the final report, so the numbers above are not inflated by leakage. `compare_backbones.py` records why MobileNetV2 was chosen over EfficientNet-Lite4.
 
 ## Data and licences
 
@@ -234,6 +250,19 @@ The splits keep photos of the same leaf together (PlantVillage leaf groups), and
 - **Sugarcane** (2,521 smartphone photos from Maharashtra): Daphal & Koli, 2022, *Sugarcane Leaf Disease Dataset*, Mendeley Data, listed there as CC BY 4.0. The copy used here came from a GitHub mirror ([rhea0427/crop-defect-detection-v1](https://github.com/rhea0427/crop-defect-detection-v1)) because Mendeley could not be reached, so the licence was not checked against the original record.
 - **Sugarcane, two more collections from Maharashtra** (only their rust, yellow leaf and healthy photos are used): Thite, Suryawanshi, Patil & Chumchu, 2023, *Sugarcane Leaf Image Dataset*, Mendeley Data, doi:10.17632/9twjtv92vk.1 (paper: *Data in Brief* 53, 110268, 2024), and Shikalgar et al., 2024; both [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), downloaded from the AgML mirrors on Hugging Face (`Project-AgML/sugarcane_leaf_disease_classification` and `Project-AgML/sugarcane_disease_classification`).
 - **Paddy leaf close-ups** (897 original photos; the 2,900 generated copies in the set are not used): Kaggle *rice-disease-dataset* (anshuhlm257), via [ai-agriculture-circuits-and-systems/rice_leaf_disease_classification](https://github.com/ai-agriculture-circuits-and-systems/rice_leaf_disease_classification), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- **Vegetables, black gram, and more wheat, paddy, sugarcane and potato** (19 collections, December 2026): downloaded from the Hugging Face mirrors made by the AgML project (`Project-AgML/...`) and InriaXagriscienceFM, all listed as [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). `ml/unpack_more.py` lists each mirror, which labels are used and how they map to the app's classes.
+  - Bottle gourd: Billah et al. 2025, Mendeley Data doi:10.17632/m9nmyp7r6h.1; Nirob et al. 2025 (CAIR-BGD-2025). Both Bangladesh.
+  - Okra: Sowmiya & Thenmozhi 2024, *OkraDiseaseNet*, doi:10.17632/nh7zk4hv8z.1, India.
+  - Brinjal: Howlader et al. 2025, doi:10.17632/d3ypkphghb.2, Bangladesh.
+  - Cauliflower: *VegNet*, Sara et al. 2022; Durjoy et al. 2025, doi:10.17632/x995snz7p3.1; Ikteshad et al. 2025 (*Comprehensive Vegetable Leaf Disease*). All Bangladesh.
+  - Chilli and onion: Aishwarya & Reddy 2024 (*COLD*), doi:10.17632/tf9dtfz9m6.2 and doi:10.17632/7nxxn4gj5s.2, India.
+  - Pumpkin: Rashid et al. 2024, doi:10.17632/wtxcw8wpxb.1, Bangladesh. Radish: Rashid et al. 2024, Bangladesh. Ridge gourd: Sheikh et al., Bangladesh, 2023.
+  - Black gram: Talasila et al. 2022, doi:10.17632/zfcv9fmrgv.3, India; Shoib et al. 2024, doi:10.17632/z55yrbmn2d.3, Bangladesh.
+  - Sugarcane: Kolase & Jadhav 2025, doi:10.17632/69s3nh72rr.1, India.
+  - Paddy: IoT-RiceMobileNet field photos, Aman 2025 season, Zenodo doi:10.5281/zenodo.21140529; Rifat et al. 2024, doi:10.17632/vwv3nry3wr.1. Both Bangladesh.
+  - Wheat powdery mildew: Önler & Köycü 2024, Zenodo doi:10.5281/zenodo.13137587, Türkiye (boxes cut out of a detection set).
+  - Potato: Shabrina et al. 2023, *Potato Leaf Disease Dataset in Uncontrolled Environment*, doi:10.17632/ptz377bwb8.1, Indonesia.
+- **Photos that are not crops**: COCO 2017 validation photos (Lin et al. 2014, cocodataset.org; Flickr photos under their owners' Creative Commons licences), from the Hugging Face copy `detection-datasets/coco`. The app ships none of them, only the small check trained on their image features. The names of what a photo looks like come from grouping the ImageNet classes with WordNet (Princeton University, WordNet licence).
 - **MobileNetV2** weights: ONNX Model Zoo, Apache 2.0.
 - **onnxruntime-web**: MIT.
 
@@ -242,6 +271,7 @@ Pictures in the app itself (`public/hero-paddy-*.webp`, `public/crops/`), all cr
 - **Paddy field** on the home and language screens, and the paddy tile: two photos from the Kaggle *rice-disease-dataset* above, CC BY 4.0.
 - **Wheat tile**: one field photo from the *Global Wheat Head Dataset* (David et al., 2021), CC BY 4.0, via the Hugging Face copy `yinsights8/global-wheat-detection-hf`. The GPL wdid photos are not used in the app's pictures.
 - **Sugarcane tile**: one photo from Daphal & Koli (above), CC BY 4.0.
+- **Vegetable and black gram tiles**: one photo each from the collections the model learnt them from (above), CC BY 4.0: bottle gourd (Billah et al.), brinjal (Howlader et al.) and radish (Rashid et al.) cut out of their plain backgrounds; chilli and onion (Aishwarya & Reddy), ridge gourd (Sheikh et al.), black gram (Talasila et al.), cauliflower and okra as taken.
 - **Maize tile and the leaf cut-outs** (tomato, potato, pepper, apple, grape, orange, peach, cherry, strawberry, squash): healthy-leaf photos from PlantVillage, CC BY-SA 3.0, with the background removed.
 - **Logo** (`public/icon.svg`, `src/components/Logo.tsx`): drawn for this project.
 - **Fonts**: Baloo 2 and Mukta (SIL Open Font License), bundled through Fontsource so they work offline. **Animation**: [Motion](https://motion.dev), MIT.
@@ -251,8 +281,10 @@ Pictures in the app itself (`public/hero-paddy-*.webp`, `public/crops/`), all cr
 ## Limits
 
 - It is guidance, not a lab test. It says so on every result.
-- Cotton, chilli, onion, soybean diseases and pulses are not covered yet (no open field-photo dataset was used for them).
-- Paddy: only six problems are in the photo check (see above), and it is weak on blast, bacterial leaf blight and leaf scald. Pests (stem borer, hispa, leaf folder, plant hoppers), tungro, downy mildew, bacterial leaf streak and panicle blight are not covered. For stem borer, hispa, tungro, downy mildew, leaf streak and panicle blight the open photos found (Paddy Doctor; for tungro also Sethy and Dhan-Shomadhan) did not teach the model to recognise them on photos from elsewhere; no open photos of leaf folder or plant hopper damage were used.
+- Cotton, soybean, mustard, peas, lentil, spinach and cucumber have no photo check (mustard, peas, lentil, spinach and cucumber have advice in the crop guide). Black gram is the only pulse in the photo check.
+- Most vegetable photos come from Bangladesh, and each vegetable has one or two collections, so they are trial crops. Brinjal is weak: it says "Not sure" for about 4 photos in 10.
+- Paddy: only six problems are in the photo check (see above), and it is weakest on bacterial leaf blight and brown spot (about 6 in 10 right on held-out photos). Pests (stem borer, hispa, leaf folder, plant hoppers), tungro, downy mildew, bacterial leaf streak and panicle blight are not covered. For stem borer, hispa, tungro, downy mildew, leaf streak and panicle blight the open photos found (Paddy Doctor; for tungro also Sethy and Dhan-Shomadhan) did not teach the model to recognise them on photos from elsewhere; no open photos of leaf folder or plant hopper damage were used.
 - Sugarcane: only five problems are in the photo check. The two newer collections also have smut, grassy shoot, pokkah boeng, banded chlorosis, sett rot, brown spot, mites and others; adding them needs advice and doses in both languages, checked by an agronomist, and photos from more than one collection each.
 - Photo quality matters: one leaf, filling the frame, in daylight.
+- The "not a crop" check learnt from everyday photos (people, vehicles, rooms, food). Odd photos it has not seen, such as a screenshot of a leaf photo, can still get a crop answer.
 - Nutrient shortages are found by questions, not by the photo model.

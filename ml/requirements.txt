@@ -4,6 +4,10 @@ pillow>=11.0
 onnx>=1.17
 onnxruntime>=1.20
 scikit-learn>=1.6
+# Unpacking the Hugging Face photo sets (unpack_hf.py, unpack_more.py, get_not_crops.py)
+pyarrow>=20.0
+# Naming what a non-crop photo looks like (imagenet_groups.py)
+nltk>=3.9
 # Fine-tuning the backbone (finetune.py), CPU is enough
 torch>=2.6
 onnx2torch>=1.5
