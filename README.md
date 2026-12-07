@@ -60,7 +60,7 @@ node scripts/field-check.cjs       # field test mode: save, opinions, comparison
 | Database and photos | Supabase | table `field_samples` and private bucket `field-photos` (`supabase/migrations/`) |
 | Source | GitHub | Vercel deploys each push to `main` |
 
-Render is not used: Vercel runs the API as well, so a second server would only add cost and another place to keep secrets. [`docs/YOUR_TASKS.md`](docs/YOUR_TASKS.md) lists the steps only the owner can do (repository, secret keys, the field test), [`docs/COWORK_PROMPT.md`](docs/COWORK_PROMPT.md) hands the account steps to Claude Cowork, and [`docs/CLAUDE_CODE_PROMPT.md`](docs/CLAUDE_CODE_PROMPT.md) is a prompt for Claude Code to set up, deploy and test everything else.
+Render is not used: Vercel runs the API as well, so a second server would only add cost and another place to keep secrets.
 
 Environment variables on Vercel (server side only; none of them may start with `VITE_`):
 
@@ -100,7 +100,7 @@ Environment variables on Vercel (server side only; none of them may start with `
 | `src/components/FieldTest.tsx`, `FieldSaveCard.tsx`, `src/lib/fieldTest.ts` | Field test mode: saving samples (with an outbox for no signal), opinions, the comparison table |
 | `api/`, `server/` | The field test API (Vercel Functions) and its tests |
 | `supabase/migrations/` | The database table and photo bucket |
-| `docs/` | Field test guide, owner's task list, Cowork and Claude Code prompts |
+| `docs/` | Field test guide |
 | `scripts/browser-check.cjs`, `scripts/field-check.cjs` | Full-flow browser tests, including offline |
 
 ## Field test mode
