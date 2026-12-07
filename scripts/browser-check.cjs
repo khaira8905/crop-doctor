@@ -5,7 +5,7 @@
 // It checks that the whole flow works; it is not an accuracy test (see ml/eval_app.py for that).
 // EXTRA_CASES=cases.json adds the vegetables and the photo check: {"car": "<photo of a vehicle>",
 // "cases": {"<crop id>": "<photo of that crop>", ...}}; the cauliflower photo is also checked with
-// tomato picked, which should give the cauliflower result with an "it looks like" note.
+// wheat picked, which must not give a wheat disease (a cauliflower answer or "not sure" are both fine).
 const { chromium, devices } = require('playwright')
 const fs = require('fs')
 const PD = (process.env.PLANTDOC_DIR || 'ml/data/PlantDoc-Dataset') + '/test'
@@ -81,8 +81,8 @@ async function runCheck(page, crop, file) {
       await page.getByRole('button', { name: 'Home' }).first().click()
     }
     if (extra.cases.cauliflower) {
-      const r = await runCheck(page, 'Tomato', extra.cases.cauliflower)
-      console.log(`[en] wrong crop: cauliflower photo, Tomato picked -> ${r.head} | ${r.conf}`)
+      const r = await runCheck(page, 'Wheat', extra.cases.cauliflower)
+      console.log(`[en] wrong crop: cauliflower photo, Wheat picked -> ${r.head} | ${r.conf}`)
       await page.screenshot({ path: `${OUT}/03b-other-crop-en.png`, fullPage: true })
       await page.getByRole('button', { name: 'Home' }).first().click()
     }
