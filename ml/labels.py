@@ -124,7 +124,7 @@ PADDY_EXTRA_ROOT = Path(os.environ.get("PADDY_EXTRA_DIR", "data/hf_img"))
 # 18 photos) are not in this list.
 MORE_ROOT = Path(os.environ.get("MORE_DIR", "data/more_img"))
 MORE_CLASSES = [
-    "bottlegourd_alternaria", "bottlegourd_angular_leaf_spot", "bottlegourd_anthracnose",
+    "bottlegourd_alternaria", "bottlegourd_anthracnose",
     "bottlegourd_downy_mildew", "bottlegourd_healthy", "bottlegourd_mosaic",
     "okra_downy_mildew", "okra_healthy", "okra_leaf_curl", "okra_leaf_spot",
     "brinjal_healthy", "brinjal_insect", "brinjal_leaf_spot", "brinjal_mosaic", "brinjal_white_mold", "brinjal_wilt",
@@ -138,6 +138,7 @@ MORE_CLASSES = [
     "blackgram_healthy", "blackgram_leaf_crinkle", "blackgram_leaf_spot", "blackgram_powdery_mildew",
     "blackgram_yellow_mosaic",
 ]
+# Not used: bottle gourd angular leaf spot (14 photos, too few to learn or test).
 # Not used: the cucumber collection (unpack_more.py "cucumber") is 960 photos per class, mostly
 # augmented copies of about 1280 originals that cannot be told apart, so copies would land in both
 # training and test.

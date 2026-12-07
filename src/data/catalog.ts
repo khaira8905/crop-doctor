@@ -19,7 +19,7 @@ export const CLASSES = [
   'apple_black_rot', 'apple_cedar_rust', 'apple_healthy', 'apple_scab',
   'blackgram_healthy', 'blackgram_leaf_crinkle', 'blackgram_leaf_spot', 'blackgram_powdery_mildew', 'blackgram_yellow_mosaic',
   'blueberry_healthy',
-  'bottlegourd_alternaria', 'bottlegourd_angular_leaf_spot', 'bottlegourd_anthracnose', 'bottlegourd_downy_mildew', 'bottlegourd_healthy', 'bottlegourd_mosaic',
+  'bottlegourd_alternaria', 'bottlegourd_anthracnose', 'bottlegourd_downy_mildew', 'bottlegourd_healthy', 'bottlegourd_mosaic',
   'brinjal_healthy', 'brinjal_insect', 'brinjal_leaf_spot', 'brinjal_mosaic', 'brinjal_white_mold', 'brinjal_wilt',
   'cauliflower_alternaria', 'cauliflower_black_rot', 'cauliflower_downy_mildew', 'cauliflower_healthy', 'cauliflower_insect',
   'cherry_healthy', 'cherry_powdery_mildew',
@@ -46,8 +46,9 @@ export const CLASSES = [
 
 export type ClassId = (typeof CLASSES)[number]
 
-/** Diseases of the crop-guide-only crops: advice to read, not answers the photo check can give. */
+/** Advice to read, not answers the photo check can give: the crop-guide-only crops, and diseases with too few photos to learn. */
 export const GUIDE_ONLY = [
+  'bottlegourd_angular_leaf_spot',
   'cucumber_anthracnose', 'cucumber_bacterial_wilt', 'cucumber_downy_mildew', 'cucumber_gummy_stem_blight',
   'lentil_rust', 'lentil_wilt',
   'mustard_alternaria_blight', 'mustard_aphid', 'mustard_stem_rot', 'mustard_white_rust',
@@ -160,7 +161,6 @@ export const DISEASES: Record<ClassId, DiseaseFacts> = {
   blackgram_powdery_mildew: { crop: 'blackgram', kind: 'fungus', urgency: 'medium', sprays: [s('wettable_sulphur', 3, 'g', [10, 15], true), s('hexaconazole', 1, 'ml', [15, 15])] },
   blackgram_yellow_mosaic: { crop: 'blackgram', kind: 'virus', urgency: 'high', sprays: [s('imidacloprid', 0.3, 'ml', [10, 15]), s('neem_oil', 5, 'ml', [7, 7], true)] },
   bottlegourd_alternaria: { crop: 'bottlegourd', kind: 'fungus', urgency: 'medium', sprays: [s('mancozeb', 2.5, 'g', [10, 10]), s('difenoconazole', 0.5, 'ml', [14, 14])] },
-  bottlegourd_angular_leaf_spot: { crop: 'bottlegourd', kind: 'bacteria', urgency: 'medium', sprays: [s('copper_oxychloride', 3, 'g', [7, 10], true), s('copper_hydroxide', 2, 'g', [7, 10], true)] },
   bottlegourd_anthracnose: { crop: 'bottlegourd', kind: 'fungus', urgency: 'medium', sprays: [s('carbendazim', 1, 'g', [10, 15]), s('mancozeb', 2.5, 'g', [10, 10])] },
   bottlegourd_downy_mildew: { crop: 'bottlegourd', kind: 'fungus', urgency: 'high', sprays: [s('metalaxyl_mancozeb', 2.5, 'g', [7, 10]), s('cymoxanil_mancozeb', 3, 'g', [7, 10]), s('mancozeb', 2.5, 'g', [7, 10])] },
   bottlegourd_healthy: healthy('bottlegourd'),
@@ -204,6 +204,7 @@ export const DISEASES: Record<ClassId, DiseaseFacts> = {
 }
 
 export const GUIDE_DISEASES: Record<GuideId, DiseaseFacts> = {
+  bottlegourd_angular_leaf_spot: { crop: 'bottlegourd', kind: 'bacteria', urgency: 'medium', sprays: [s('copper_oxychloride', 3, 'g', [7, 10], true), s('copper_hydroxide', 2, 'g', [7, 10], true)] },
   cucumber_anthracnose: { crop: 'cucumber', kind: 'fungus', urgency: 'medium', sprays: [s('carbendazim', 1, 'g', [10, 15]), s('mancozeb', 2.5, 'g', [10, 10])] },
   cucumber_bacterial_wilt: { crop: 'cucumber', kind: 'bacteria', urgency: 'high', sprays: [s('neem_oil', 5, 'ml', [7, 7], true)] },
   cucumber_downy_mildew: { crop: 'cucumber', kind: 'fungus', urgency: 'high', sprays: [s('metalaxyl_mancozeb', 2.5, 'g', [7, 10]), s('cymoxanil_mancozeb', 3, 'g', [7, 10]), s('mancozeb', 2.5, 'g', [7, 10])] },
