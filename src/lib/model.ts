@@ -10,6 +10,25 @@ const BASE = import.meta.env.BASE_URL
 const MODEL_URL = `${BASE}model/crop-disease.onnx`
 const META_URL = `${BASE}model/meta.json`
 
+/**
+ * Download a file, trying up to three times. On the first visit the service worker may be saving
+ * the same large file for offline use at the same moment, and the browser can then fail the
+ * page's download ("Failed to fetch"); patchy mobile data fails too. Later tries skip the
+ * browser's own cache.
+ */
+async function fetchBytes(url: string, tries = 3): Promise<Uint8Array> {
+  for (let i = 0; ; i++) {
+    try {
+      const r = await fetch(url, i === 0 ? {} : { cache: 'no-store' })
+      if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`)
+      return new Uint8Array(await r.arrayBuffer())
+    } catch (err) {
+      if (i + 1 >= tries) throw err
+      await new Promise((done) => setTimeout(done, 500 * (i + 1)))
+    }
+  }
+}
+
 let ready: Promise<{ session: InferenceSession; meta: ModelMeta; ort: typeof import('onnxruntime-web') }> | null = null
 
 export function loadModel() {
@@ -19,13 +38,9 @@ export function loadModel() {
       const ort = await import('onnxruntime-web/wasm')
       // One thread: multi-threading needs cross-origin isolation headers that many hosts lack.
       ort.env.wasm.numThreads = 1
-      const [meta, session] = await Promise.all([
-        fetch(META_URL).then((r) => {
-          if (!r.ok) throw new Error(`model metadata: HTTP ${r.status}`)
-          return r.json() as Promise<ModelMeta>
-        }),
-        ort.InferenceSession.create(MODEL_URL, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' }),
-      ])
+      const [metaBytes, modelBytes] = await Promise.all([fetchBytes(META_URL), fetchBytes(MODEL_URL)])
+      const meta = JSON.parse(new TextDecoder().decode(metaBytes)) as ModelMeta
+      const session = await ort.InferenceSession.create(modelBytes, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' })
       return { session, meta, ort: ort as unknown as typeof import('onnxruntime-web') }
     })()
     ready.catch(() => {
@@ -47,8 +62,10 @@ async function decode(file: Blob): Promise<ImageBitmap> {
 /**
  * Two views of the photo, packed as one NCHW batch: the centre square (short side resized
  * to `resize`, centre `size`×`size` crop, as in training) and its mirror image.
+ * Also returns the contrast of the centre square (standard deviation of brightness, 0–1):
+ * a plain or black photo has almost none, and the model should not be asked about it.
  */
-export function photoBatch(bitmap: ImageBitmap, meta: ModelMeta): Float32Array {
+export function photoBatch(bitmap: ImageBitmap, meta: ModelMeta): { tensor: Float32Array; contrast: number } {
   const { size, resize, mean, std } = meta.input
   const side = (Math.min(bitmap.width, bitmap.height) * size) / resize
   const sx = (bitmap.width - side) / 2
@@ -60,6 +77,7 @@ export function photoBatch(bitmap: ImageBitmap, meta: ModelMeta): Float32Array {
   ctx.imageSmoothingQuality = 'high'
   const plane = size * size
   const out = new Float32Array(2 * 3 * plane)
+  let contrast = 0
   for (let view = 0; view < 2; view++) {
     ctx.setTransform(view === 1 ? -1 : 1, 0, 0, 1, view === 1 ? size : 0, 0)
     ctx.drawImage(bitmap, sx, sy, side, side, 0, 0, size, size)
@@ -70,13 +88,30 @@ export function photoBatch(bitmap: ImageBitmap, meta: ModelMeta): Float32Array {
       out[o + plane + i] = (data[i * 4 + 1] / 255 - mean[1]) / std[1]
       out[o + 2 * plane + i] = (data[i * 4 + 2] / 255 - mean[2]) / std[2]
     }
+    if (view === 0) contrast = brightnessSpread(data)
   }
-  return out
+  return { tensor: out, contrast }
+}
+
+/** Standard deviation of brightness (0–1) of RGBA pixel data. */
+export function brightnessSpread(rgba: ArrayLike<number>): number {
+  let sum = 0
+  let sq = 0
+  const n = rgba.length / 4
+  for (let i = 0; i < rgba.length; i += 4) {
+    const y = (0.299 * rgba[i] + 0.587 * rgba[i + 1] + 0.114 * rgba[i + 2]) / 255
+    sum += y
+    sq += y * y
+  }
+  const m = sum / n
+  return Math.sqrt(Math.max(0, sq / n - m * m))
 }
 
 export interface RawResult {
   probs: Float32Array
   similarity: number
+  /** Contrast of the photo (0–1), see photoBatch. */
+  contrast: number
   meta: ModelMeta
 }
 
@@ -94,15 +129,15 @@ export async function analyse(photo: Blob): Promise<RawResult> {
   const { session, meta, ort } = await loadModel()
   const bitmap = await decode(photo)
   try {
-    const data = photoBatch(bitmap, meta)
-    const input = new ort.Tensor('float32', data, [2, 3, meta.input.size, meta.input.size]) as Tensor
+    const { tensor, contrast } = photoBatch(bitmap, meta)
+    const input = new ort.Tensor('float32', tensor, [2, 3, meta.input.size, meta.input.size]) as Tensor
     const out = await session.run({ [meta.input.name]: input })
     const { probs, similarity } = averageViews(
       out[meta.outputs.probs].data as Float32Array,
       out[meta.outputs.similarity].data as Float32Array,
       meta.classes.length,
     )
-    return { probs, similarity, meta }
+    return { probs, similarity, contrast, meta }
   } finally {
     bitmap.close()
   }

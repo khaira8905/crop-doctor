@@ -1,19 +1,30 @@
 // Full-flow browser check of the built app: npm run build && npx vite preview --port 4173, then
-// PLANTDOC_DIR=path/to/PlantDoc-Dataset node scripts/browser-check.cjs [screenshot-dir]
-// Needs Playwright with Chromium. Checks English, Hindi, the nutrient check and offline use.
+// node scripts/browser-check.cjs [screenshot-dir]
+// Needs Playwright with Chromium and the photo folders under ml/data (or PLANTDOC_DIR, WHEAT_DIR,
+// SUGARCANE_DIR, RICE_LEAF_DIR). Checks English, Hindi, the nutrient check and offline use.
+// It checks that the whole flow works; it is not an accuracy test (see ml/eval_app.py for that).
 const { chromium, devices } = require('playwright')
-const PD = (process.env.PLANTDOC_DIR || 'ml/data/PlantDoc-Dataset') + '/test'
-const OUT = process.argv[2] || '.'
-const cases = [
-  ['Potato', 'Potato leaf late blight', 0],
-  ['Tomato', 'Tomato leaf late blight', 0],
-  ['Maize (corn)', 'Corn rust leaf', 0],
-  ['Grape', 'grape leaf black rot', 0],
-  ['Apple', 'Apple Scab Leaf', 0],
-  ['Tomato', 'Tomato leaf', 0],
-]
 const fs = require('fs')
-const pick = (dir, i) => `${PD}/${dir}/${fs.readdirSync(`${PD}/${dir}`).sort()[i]}`
+const PD = (process.env.PLANTDOC_DIR || 'ml/data/PlantDoc-Dataset') + '/test'
+const WHEAT = process.env.WHEAT_DIR || 'ml/data/wdid'
+const SUGARCANE = process.env.SUGARCANE_DIR || 'ml/data/sugarcane'
+const RICE = (process.env.RICE_LEAF_DIR || 'ml/data/rice_leaf') + '/rice_leaves'
+const OUT = process.argv[2] || '.'
+/** The i-th photo (sorted by name) in a folder, skipping generated "aug_" copies. */
+const nth = (dir, i) => `${dir}/${fs.readdirSync(dir).filter((f) => !f.startsWith('aug_')).sort()[i]}`
+const pick = (dir, i) => nth(`${PD}/${dir}`, i)
+const cases = [
+  ['Potato', pick('Potato leaf late blight', 0)],
+  ['Tomato', pick('Tomato leaf late blight', 0)],
+  ['Maize (corn)', pick('Corn rust leaf', 0)],
+  ['Grape', pick('grape leaf black rot', 0)],
+  ['Apple', pick('Apple Scab Leaf', 0)],
+  ['Tomato', pick('Tomato leaf', 0)],
+  ['Wheat', nth(`${WHEAT}/Rust`, 0)],
+  ['Sugarcane', nth(`${SUGARCANE}/RedRot`, 0)],
+  ['Paddy (rice)', nth(`${RICE}/leaf_blast/images`, 0)],
+  ['Paddy (rice)', nth(`${RICE}/brown_spot/images`, 0)],
+]
 
 async function runCheck(page, crop, file) {
   await page.getByRole('button', { name: /Check my crop|फसल जाँचें/ }).click()
@@ -23,8 +34,11 @@ async function runCheck(page, crop, file) {
   await page.getByRole('button', { name: /Take another photo|दूसरी फोटो/ }).first().waitFor({ timeout: 60000 })
   const ms = Date.now() - t0
   const head = await page.locator('main h2').first().innerText()
-  const conf = await page.locator('main h2 + p').first().innerText().catch(() => '')
-  return { head, conf, ms }
+  // Confidence sits under the headline (healthy) or in a pill beside it (disease).
+  const conf = await page.locator('main').getByText(/^(Very likely|Likely|Not sure|लगभग पक्का|शायद|पक्का नहीं)/).first()
+    .innerText({ timeout: 1000 }).catch(() => '')
+  const trial = await page.locator('main').getByText(/photo check is new|फोटो जाँच नई/).count()
+  return { head, conf: conf + (trial ? ' [trial notice]' : ''), ms }
 }
 
 ;(async () => {
@@ -41,10 +55,10 @@ async function runCheck(page, crop, file) {
   await page.getByText('Ready to work without internet').waitFor({ timeout: 60000 })
   await page.screenshot({ path: `${OUT}/02-home-en.png` })
 
-  for (const [i, [crop, dir, idx]] of cases.entries()) {
-    const file = pick(dir, idx)
+  for (const [i, [crop, file]] of cases.entries()) {
     const r = await runCheck(page, crop, file)
-    console.log(`[en] ${crop.padEnd(14)} ${dir.padEnd(26)} -> ${r.head} | ${r.conf} | ${r.ms} ms`)
+    const name = file.split('/').slice(-2).join('/')
+    console.log(`[en] ${crop.padEnd(14)} ${name.slice(-40).padEnd(40)} -> ${r.head} | ${r.conf} | ${r.ms} ms`)
     if (i === 0) await page.screenshot({ path: `${OUT}/03-result-en.png`, fullPage: true })
     await page.getByRole('button', { name: 'Home' }).first().click()
   }
@@ -59,14 +73,16 @@ async function runCheck(page, crop, file) {
     await page.screenshot({ path: `${OUT}/04-result-hi.png`, fullPage: true })
   }
 
-  // Nutrient check (current language)
+  // Nutrient check (current language), with long, narrow leaves (wheat, paddy, sugarcane)
   await page.goto('http://localhost:4173/')
   await page.locator('main button').nth(1).click()
-  await page.locator('main button').first().click()
-  await page.screenshot({ path: `${OUT}/05-nutrient-pattern.png`, fullPage: true })
+  await page.getByRole('button', { name: /Long, narrow leaf|लंबी, पतली पत्ती/ }).click()
+  await page.screenshot({ path: `${OUT}/05-nutrient-where-narrow.png`, fullPage: true })
+  await page.locator('main button').nth(2).click() // first "where" choice, after the two leaf-shape buttons
+  await page.screenshot({ path: `${OUT}/06-nutrient-pattern-narrow.png`, fullPage: true })
   await page.locator('main button').first().click()
   console.log('nutrient result:', await page.locator('main h2').first().innerText())
-  await page.screenshot({ path: `${OUT}/06-nutrient-result.png`, fullPage: true })
+  await page.screenshot({ path: `${OUT}/07-nutrient-result.png`, fullPage: true })
 
   // Offline: service worker must have cached everything.
   const sw = await page.evaluate(async () => { await navigator.serviceWorker.ready; return !!navigator.serviceWorker.controller })
@@ -76,7 +92,7 @@ async function runCheck(page, crop, file) {
   await page.getByRole('button', { name: /Check my crop|फसल जाँचें/ }).waitFor({ timeout: 20000 })
   const r = await runCheck(page, /Tomato|टमाटर/, pick('Tomato Early blight leaf', 0))
   console.log(`[offline] tomato early blight -> ${r.head} | ${r.conf} | ${r.ms} ms`)
-  await page.screenshot({ path: `${OUT}/07-offline-result.png`, fullPage: true })
+  await page.screenshot({ path: `${OUT}/08-offline-result.png`, fullPage: true })
 
   console.log('console errors:', errors.length ? errors : 'none')
   await browser.close()

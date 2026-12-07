@@ -2,7 +2,7 @@ import { FlaskConical, Phone } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { KISAN_CALL_CENTRE, NUTRIENT_SPRAYS, PATTERNS, PATTERN_TO_NUTRIENT, type Pattern, type Where } from '../data/catalog'
 import { useLocale } from '../locales'
-import { LeafPicture } from './LeafPicture'
+import { LeafPicture, type LeafShape } from './LeafPicture'
 import { SprayCard } from './SprayCard'
 import { Bullets, Button, Card, Section } from './ui'
 
@@ -11,18 +11,44 @@ import { Bullets, Button, Card, Section } from './ui'
  * picture questions instead: where on the plant, and what it looks like. This follows
  * the standard agronomy key (mobile nutrients show on old leaves, immobile on new ones).
  */
+const SHAPE_KEY = 'crop-doctor:leaf-shape'
+
 export function NutrientCheck({ onDone }: { onDone: () => void }) {
   const { locale, t } = useLocale()
   const [where, setWhere] = useState<Where | null>(null)
   const [pattern, setPattern] = useState<Pattern | null>(null)
+  const [shape, setShapeState] = useState<LeafShape>(() => (localStorage.getItem(SHAPE_KEY) === 'narrow' ? 'narrow' : 'broad'))
+  const setShape = (s: LeafShape) => {
+    setShapeState(s)
+    localStorage.setItem(SHAPE_KEY, s)
+  }
+  // Fruit rot (calcium) does not apply to grass-type crops.
+  const patterns = (w: Where) => PATTERNS[w].filter((p) => shape === 'broad' || p !== 'tip_fruit_rot')
 
   if (!where) {
     return (
       <div className="space-y-4">
+        <fieldset className="space-y-2">
+          <legend className="font-semibold text-stone-700">{t('leafShape')}</legend>
+          <div className="grid grid-cols-2 gap-2">
+            {(['broad', 'narrow'] as LeafShape[]).map((s) => (
+              <button
+                key={s}
+                type="button"
+                aria-pressed={shape === s}
+                onClick={() => setShape(s)}
+                className={`flex min-h-20 items-center gap-2 rounded-2xl p-2 text-left text-base font-semibold ring-2 ${shape === s ? 'bg-leaf-50 ring-leaf-700' : 'bg-white ring-black/10'}`}
+              >
+                <LeafPicture pattern="new_whole_pale" shape={s} className="h-12 w-12 shrink-0" />
+                <span>{t(s === 'broad' ? 'broadLeaf' : 'narrowLeaf')}</span>
+              </button>
+            ))}
+          </div>
+        </fieldset>
         <h2 className="text-2xl font-bold text-leaf-900">{t('whereQuestion')}</h2>
         <div className="grid gap-3">
           {(Object.keys(PATTERNS) as Where[]).map((w) => (
-            <ChoiceButton key={w} onClick={() => setWhere(w)} picture={<LeafPicture where={w} className="h-20 w-20 shrink-0" />} label={locale.where[w]} />
+            <ChoiceButton key={w} onClick={() => setWhere(w)} picture={<LeafPicture where={w} shape={shape} className="h-20 w-20 shrink-0" />} label={locale.where[w]} />
           ))}
         </div>
       </div>
@@ -35,8 +61,8 @@ export function NutrientCheck({ onDone }: { onDone: () => void }) {
         <p className="text-stone-600">{locale.where[where]}</p>
         <h2 className="text-2xl font-bold text-leaf-900">{t('patternQuestion')}</h2>
         <div className="grid gap-3">
-          {PATTERNS[where].map((p) => (
-            <ChoiceButton key={p} onClick={() => setPattern(p)} picture={<LeafPicture pattern={p} className="h-20 w-20 shrink-0" />} label={locale.patterns[p]} />
+          {patterns(where).map((p) => (
+            <ChoiceButton key={p} onClick={() => setPattern(p)} picture={<LeafPicture pattern={p} shape={shape} className="h-20 w-20 shrink-0" />} label={locale.patterns[p]} />
           ))}
         </div>
         <Button tone="quiet" onClick={() => setWhere(null)}>{t('back')}</Button>
@@ -50,7 +76,7 @@ export function NutrientCheck({ onDone }: { onDone: () => void }) {
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-3">
-        <LeafPicture pattern={pattern} className="h-20 w-20 shrink-0" />
+        <LeafPicture pattern={pattern} shape={shape} className="h-20 w-20 shrink-0" />
         <h2 className="text-2xl font-bold text-stone-900">{t('nutrientResult', { nutrient: text.name })}</h2>
       </div>
       <Card><p>{text.signs}</p></Card>

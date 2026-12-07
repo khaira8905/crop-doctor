@@ -24,10 +24,21 @@
     "potato_healthy",
     "potato_late_blight",
     "raspberry_healthy",
+    "rice_bacterial_leaf_blight",
+    "rice_blast",
+    "rice_brown_spot",
+    "rice_healthy",
+    "rice_leaf_scald",
+    "rice_sheath_blight",
     "soybean_healthy",
     "squash_powdery_mildew",
     "strawberry_healthy",
     "strawberry_leaf_scorch",
+    "sugarcane_healthy",
+    "sugarcane_mosaic",
+    "sugarcane_red_rot",
+    "sugarcane_rust",
+    "sugarcane_yellow_leaf",
     "tomato_bacterial_spot",
     "tomato_early_blight",
     "tomato_healthy",
@@ -37,7 +48,11 @@
     "tomato_septoria_leaf_spot",
     "tomato_spider_mites",
     "tomato_target_spot",
-    "tomato_yellow_leaf_curl_virus"
+    "tomato_yellow_leaf_curl_virus",
+    "wheat_head_scab",
+    "wheat_healthy",
+    "wheat_powdery_mildew",
+    "wheat_rust"
   ],
   "input": {
     "name": "input",
@@ -59,13 +74,191 @@
     "probs": "probs",
     "similarity": "sim"
   },
-  "similarityFloor": 0.2111,
-  "cropMassFloor": 0.0203,
+  "similarityFloor": 0.2315,
+  "cropMassFloor": 0.0095,
+  "cropMassFloors": {
+    "apple": 0.041,
+    "tomato": 0.1045,
+    "wheat": 0.3,
+    "sugarcane": 0.3,
+    "rice": 0.1245
+  },
+  "minContrast": 0.02,
   "bands": {
-    "high": 0.76,
+    "high": 0.85,
     "medium": 0.45
   },
   "singleDiseaseMin": 0.5,
-  "temperature": 4.9,
-  "config": "mlp512-a1e-3"
+  "temperature": 3.9,
+  "config": "mlp512-a1e-3",
+  "fieldTestPerClass": {
+    "apple_cedar_rust": [
+      10,
+      0.9
+    ],
+    "apple_healthy": [
+      9,
+      1.0
+    ],
+    "apple_scab": [
+      10,
+      0.7
+    ],
+    "blueberry_healthy": [
+      11,
+      1.0
+    ],
+    "cherry_healthy": [
+      10,
+      1.0
+    ],
+    "corn_common_rust": [
+      10,
+      0.6
+    ],
+    "corn_gray_leaf_spot": [
+      4,
+      0.0
+    ],
+    "corn_northern_leaf_blight": [
+      12,
+      0.5
+    ],
+    "grape_black_rot": [
+      8,
+      0.875
+    ],
+    "grape_healthy": [
+      12,
+      0.9166666666666666
+    ],
+    "peach_healthy": [
+      9,
+      1.0
+    ],
+    "pepper_bacterial_spot": [
+      9,
+      0.8888888888888888
+    ],
+    "pepper_healthy": [
+      8,
+      0.875
+    ],
+    "potato_early_blight": [
+      8,
+      0.5
+    ],
+    "potato_late_blight": [
+      8,
+      0.75
+    ],
+    "raspberry_healthy": [
+      7,
+      1.0
+    ],
+    "soybean_healthy": [
+      8,
+      1.0
+    ],
+    "squash_powdery_mildew": [
+      6,
+      1.0
+    ],
+    "strawberry_healthy": [
+      8,
+      1.0
+    ],
+    "tomato_bacterial_spot": [
+      9,
+      0.3333333333333333
+    ],
+    "tomato_early_blight": [
+      9,
+      0.3333333333333333
+    ],
+    "tomato_healthy": [
+      8,
+      0.5
+    ],
+    "tomato_late_blight": [
+      10,
+      0.7
+    ],
+    "tomato_leaf_mold": [
+      6,
+      0.16666666666666666
+    ],
+    "tomato_mosaic_virus": [
+      10,
+      0.3
+    ],
+    "tomato_septoria_leaf_spot": [
+      11,
+      0.7272727272727273
+    ],
+    "tomato_yellow_leaf_curl_virus": [
+      6,
+      0.6666666666666666
+    ],
+    "wheat_head_scab": [
+      300,
+      0.9366666666666666
+    ],
+    "wheat_healthy": [
+      300,
+      0.9066666666666666
+    ],
+    "wheat_powdery_mildew": [
+      300,
+      0.9366666666666666
+    ],
+    "wheat_rust": [
+      300,
+      0.81
+    ],
+    "sugarcane_healthy": [
+      78,
+      0.8589743589743589
+    ],
+    "sugarcane_mosaic": [
+      69,
+      0.8695652173913043
+    ],
+    "sugarcane_red_rot": [
+      78,
+      0.9743589743589743
+    ],
+    "sugarcane_rust": [
+      77,
+      0.935064935064935
+    ],
+    "sugarcane_yellow_leaf": [
+      76,
+      0.8421052631578947
+    ],
+    "rice_bacterial_leaf_blight": [
+      12,
+      0.08333333333333333
+    ],
+    "rice_blast": [
+      19,
+      0.05263157894736842
+    ],
+    "rice_brown_spot": [
+      22,
+      0.6818181818181818
+    ],
+    "rice_healthy": [
+      25,
+      1.0
+    ],
+    "rice_leaf_scald": [
+      11,
+      0.6363636363636364
+    ],
+    "rice_sheath_blight": [
+      43,
+      0.7906976744186046
+    ]
+  }
 }

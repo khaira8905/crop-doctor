@@ -6,7 +6,7 @@ import { hi } from '../locales/hi'
 import meta from '../../public/model/meta.json'
 import { diagnose, type ModelMeta } from './diagnose'
 import { sprayLines } from './format'
-import { averageViews } from './model'
+import { averageViews, brightnessSpread } from './model'
 
 const M = meta as unknown as ModelMeta
 
@@ -92,6 +92,59 @@ describe('dose text', () => {
     const spray = DISEASES.tomato_yellow_leaf_curl_virus.sprays[0]
     expect(sprayLines(spray, en).perLitre).toBe('0.3 ml per litre of water')
     expect(sprayLines(spray, en).perTank).toBe('4.5 ml in a 15-litre tank')
+  })
+  it('works out doses for paddy blast (tricyclazole)', () => {
+    const spray = DISEASES.rice_blast.sprays[0]
+    expect(spray.product).toBe('tricyclazole')
+    expect(sprayLines(spray, en).perLitre).toBe('0.6 g per litre of water')
+    expect(sprayLines(spray, en).perTank).toBe('9 g in a 15-litre tank')
+    expect(sprayLines(spray, hi).perTank).toBe('15 लीटर की टंकी में 9 ग्राम')
+  })
+})
+
+describe('wheat, paddy and sugarcane', () => {
+  const sim = M.similarityFloor + 0.2
+  it('are offered in the photo check, with healthy and disease classes', () => {
+    for (const crop of ['wheat', 'rice', 'sugarcane'] as const) {
+      expect(PHOTO_CROPS).toContain(crop)
+      const ids = classesForCrop(crop)
+      expect(ids.some((c) => DISEASES[c].kind === 'healthy'), crop).toBe(true)
+      expect(ids.filter((c) => DISEASES[c].kind !== 'healthy').length, crop).toBeGreaterThanOrEqual(3)
+    }
+  })
+  it('reports wheat rust for a wheat photo', () => {
+    const d = diagnose(probsFor({ wheat_rust: 0.9 }), sim, 'wheat', M)
+    expect(d.status).toBe('disease')
+    expect(d.top?.id).toBe('wheat_rust')
+  })
+  it('does not answer for wheat when the photo looks like sugarcane', () => {
+    expect(diagnose(probsFor({ sugarcane_rust: 0.999 }), sim, 'wheat', M).status).toBe('not_this_crop')
+  })
+  it('uses a crop\'s own "another crop?" floor when it has one', () => {
+    const p = probsFor({ wheat_rust: 0.15, tomato_late_blight: 0.8 })
+    const meta = { ...M, cropMassFloor: 0.01, cropMassFloors: {} }
+    expect(diagnose(p, sim, 'wheat', meta).status).toBe('disease')
+    expect(diagnose(p, sim, 'wheat', { ...meta, cropMassFloors: { wheat: 0.3 } }).status).toBe('not_this_crop')
+  })
+})
+
+describe('trial crops', () => {
+  it('never says "Very likely" for paddy', () => {
+    const d = diagnose(probsFor({ rice_brown_spot: 0.97 }), M.similarityFloor + 0.2, 'rice', M)
+    expect(d.status).toBe('disease')
+    expect(d.confidence).toBe('medium')
+  })
+})
+
+describe('plain photos', () => {
+  it('measures the spread of brightness', () => {
+    expect(brightnessSpread(new Uint8ClampedArray([90, 90, 90, 255, 90, 90, 90, 255]))).toBeCloseTo(0)
+    expect(brightnessSpread(new Uint8ClampedArray([0, 0, 0, 255, 255, 255, 255, 255]))).toBeCloseTo(0.5)
+  })
+  it('does not judge a plain or black photo', () => {
+    const d = diagnose(probsFor({ wheat_healthy: 0.95 }), M.similarityFloor + 0.2, 'wheat', { ...M, minContrast: 0.02 }, 0.001)
+    expect(d.status).toBe('unsure')
+    expect(d.top).toBeNull()
   })
 })
 

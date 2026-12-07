@@ -26,7 +26,12 @@ from onnx2torch import convert
 from PIL import Image, ImageOps
 
 from features import MEAN, STD, augment, center_crop, load_rgb, mobilenet_feature_model
-from labels import CLASSES, plantdoc, plantvillage
+from labels import CLASSES, LEGACY_CLASSES, plantdoc, plantvillage
+
+if CLASSES != LEGACY_CLASSES:
+    sys.exit("finetune.py was written for the 38 PlantVillage/PlantDoc classes. It does not yet train on the "
+             "wheat, sugarcane and paddy photos, and its cached-feature splits use the old class numbering. "
+             "Update it before use; the shipped model comes from train_head.py.")
 
 EPOCHS = int(sys.argv[1]) if len(sys.argv) > 1 else 8
 OUT = Path(sys.argv[2] if len(sys.argv) > 2 else "export-ft")

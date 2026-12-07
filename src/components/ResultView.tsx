@@ -1,6 +1,6 @@
 import { AlertTriangle, Bug, CircleHelp, HeartPulse, Phone, ShieldAlert, Sprout, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { DISEASES, KISAN_CALL_CENTRE, type ClassId } from '../data/catalog'
+import { DISEASES, KISAN_CALL_CENTRE, TRIAL_CROPS, type ClassId } from '../data/catalog'
 import type { Diagnosis } from '../lib/diagnose'
 import { sprayLines } from '../lib/format'
 import { canSpeak, speak, stopSpeaking } from '../lib/speech'
@@ -64,6 +64,12 @@ export function ResultView({ diagnosis, photoUrl, onRetake, onNutrients, onHome 
           <Headline d={d} />
         </div>
       </div>
+
+      {TRIAL_CROPS.includes(d.crop) && (
+        <p className="flex gap-2 rounded-xl bg-amber-50 p-3 text-amber-950 ring-1 ring-amber-200">
+          <AlertTriangle className="mt-0.5 shrink-0" size={20} aria-hidden /> {t('trialCrop', { crop: locale.crops[d.crop] })}
+        </p>
+      )}
 
       {canSpeak() && (
         <Button tone="secondary" onClick={toggleSpeech}>

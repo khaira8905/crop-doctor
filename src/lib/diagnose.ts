@@ -1,5 +1,5 @@
 import {
-  CLASSES, DISEASES, SINGLE_DISEASE_CROPS, classesForCrop, type ClassId, type CropId,
+  CLASSES, DISEASES, SINGLE_DISEASE_CROPS, TRIAL_CROPS, classesForCrop, type ClassId, type CropId,
 } from '../data/catalog'
 
 /** Thresholds that come with the trained model (public/model/meta.json). */
@@ -11,6 +11,10 @@ export interface ModelMeta {
   similarityFloor: number
   /** With the crop known: below this share of probability on that crop, it is probably another plant. */
   cropMassFloor: number
+  /** The same, for crops with enough validation photos to set their own floor. */
+  cropMassFloors?: Partial<Record<string, number>>
+  /** Photos with less contrast than this (plain or black) are not judged. */
+  minContrast?: number
   /** Confidence bands (with crop known). */
   bands: { high: number; medium: number }
   /** For single-disease crops: minimum probability to report the disease. */
@@ -46,14 +50,14 @@ function band(p: number, meta: ModelMeta): Diagnosis['confidence'] {
  * so scores are restricted to that crop's classes; we still check that the photo looks
  * like a leaf the model knows, and like this crop.
  */
-export function diagnose(probs: ArrayLike<number>, similarity: number, crop: CropId, meta: ModelMeta): Diagnosis {
+export function diagnose(probs: ArrayLike<number>, similarity: number, crop: CropId, meta: ModelMeta, contrast = 1): Diagnosis {
   if (probs.length !== CLASSES.length) throw new Error(`model returned ${probs.length} scores, expected ${CLASSES.length}`)
   const ids = classesForCrop(crop)
   const idx = ids.map((id) => CLASSES.indexOf(id))
   const cropMass = idx.reduce((sum, i) => sum + probs[i], 0)
   const base = { crop, similarity, cropMass }
 
-  if (similarity < meta.similarityFloor) {
+  if (similarity < meta.similarityFloor || contrast < (meta.minContrast ?? 0)) {
     return { ...base, status: 'unsure', top: null, alternatives: [], confidence: 'low' }
   }
 
@@ -64,7 +68,7 @@ export function diagnose(probs: ArrayLike<number>, similarity: number, crop: Cro
     return { ...base, status: 'not_detected', top, alternatives: [], confidence: 'low' }
   }
 
-  if (cropMass < meta.cropMassFloor) {
+  if (cropMass < (meta.cropMassFloors?.[crop] ?? meta.cropMassFloor)) {
     return { ...base, status: 'not_this_crop', top: null, alternatives: [], confidence: 'low' }
   }
 
@@ -72,7 +76,9 @@ export function diagnose(probs: ArrayLike<number>, similarity: number, crop: Cro
     .map((id, k) => ({ id, p: probs[idx[k]] / cropMass }))
     .sort((a, b) => b.p - a.p)
   const top = scored[0]
-  const confidence = band(top.p, meta)
+  // Trial crops were tested on few photo sessions: their scores are not trusted enough for "Very likely".
+  const raw = band(top.p, meta)
+  const confidence = raw === 'high' && TRIAL_CROPS.includes(crop) ? 'medium' : raw
   const alternatives = scored.slice(1).filter((s) => s.p >= 0.1).slice(0, 2)
 
   if (confidence === 'low') return { ...base, status: 'unsure', top, alternatives: scored.slice(0, 3).filter((s) => s.p >= 0.1), confidence }

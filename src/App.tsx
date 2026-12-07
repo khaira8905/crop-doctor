@@ -68,7 +68,7 @@ export default function App() {
     try {
       const raw = await analyse(file)
       setModelReady(true)
-      const diagnosis = diagnose(raw.probs, raw.similarity, crop, raw.meta)
+      const diagnosis = diagnose(raw.probs, raw.similarity, crop, raw.meta, raw.contrast)
       const photoUrl = URL.createObjectURL(file)
       setScreen({ name: 'result', crop, diagnosis, photoUrl })
       const thumb = await thumbnail(file).catch(() => '')

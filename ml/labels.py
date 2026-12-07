@@ -1,5 +1,7 @@
-"""Unified label set: the 38 PlantVillage classes, with PlantDoc folders mapped onto them."""
+"""Unified label set: the 38 PlantVillage classes (PlantDoc folders mapped onto them),
+plus wheat, sugarcane and paddy (rice) from three field-photo datasets."""
 import os
+import re
 from pathlib import Path
 
 # Clones of github.com/spMohanty/PlantVillage-Dataset and github.com/pratikkayal/PlantDoc-Dataset.
@@ -80,7 +82,41 @@ PD_TO_ID = {
     "grape leaf black rot": "grape_black_rot",
 }
 
-CLASSES = sorted(PV_TO_ID.values())
+# Wheat: github.com/houzhs/wdid (wdid.v1.zip unzipped). 224x224 field photos, many are crops of one picture.
+WHEAT_ROOT = Path(os.environ.get("WHEAT_DIR", "data/wdid"))
+WHEAT_TO_ID = {
+    "Healthy": "wheat_healthy",
+    "PoweryMildew": "wheat_powdery_mildew",
+    "Rust": "wheat_rust",
+    "Scab": "wheat_head_scab",
+}
+# Sugarcane: Daphal & Koli (2022), smartphone photos from Maharashtra; folder with one sub-folder per class.
+SUGARCANE_ROOT = Path(os.environ.get("SUGARCANE_DIR", "data/sugarcane"))
+SUGARCANE_TO_ID = {
+    "Healthy": "sugarcane_healthy",
+    "Mosaic": "sugarcane_mosaic",
+    "RedRot": "sugarcane_red_rot",
+    "Rust": "sugarcane_rust",
+    "Yellow": "sugarcane_yellow_leaf",
+}
+# Rice leaf close-ups: github.com/ai-agriculture-circuits-and-systems/rice_leaf_disease_classification
+# (from the Kaggle "rice-disease-dataset"; CC BY 4.0), field photos taken in October 2023.
+# Only original photos are used: the 224x224 "aug_" files are augmented copies that cannot be traced
+# back to their originals, so they could put copies of test photos into training.
+RICE_LEAF_ROOT = Path(os.environ.get("RICE_LEAF_DIR", "data/rice_leaf"))
+RICE_LEAF_TO_ID = {
+    "healthy_rice_leaf": "rice_healthy",
+    "bacterial_leaf_blight": "rice_bacterial_leaf_blight",
+    "brown_spot": "rice_brown_spot",
+    "leaf_blast": "rice_blast",
+    "leaf_scald": "rice_leaf_scald",
+    "sheath_blight": "rice_sheath_blight",
+}
+
+# The first model had only the 38 PlantVillage classes; cached features from then use this order.
+LEGACY_CLASSES = sorted(PV_TO_ID.values())
+CLASSES = sorted(set(PV_TO_ID.values()) | set(WHEAT_TO_ID.values()) | set(SUGARCANE_TO_ID.values())
+                 | set(RICE_LEAF_TO_ID.values()))
 INDEX = {c: i for i, c in enumerate(CLASSES)}
 IMG_EXT = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
 
@@ -104,3 +140,51 @@ def plantvillage() -> tuple[list[str], list[int]]:
                 paths.append(str(p))
                 ys.append(INDEX[cid])
     return paths, ys
+
+
+def _folders(root: Path, mapping: dict[str, str]) -> tuple[list[str], list[int]]:
+    paths, ys = [], []
+    for folder, cid in mapping.items():
+        for p in sorted((root / folder).iterdir()):
+            if p.suffix.lower() in IMG_EXT and p.stat().st_size > 1000:
+                paths.append(str(p))
+                ys.append(INDEX[cid])
+    return paths, ys
+
+
+def wheat() -> tuple[list[str], list[int]]:
+    return _folders(WHEAT_ROOT, WHEAT_TO_ID)
+
+
+def sugarcane() -> tuple[list[str], list[int]]:
+    return _folders(SUGARCANE_ROOT, SUGARCANE_TO_ID)
+
+
+def rice_leaf() -> tuple[list[str], list[int], list[str]]:
+    """Original rice leaf close-ups, with a capture-minute id (from the file name or the photo's EXIF)."""
+    from PIL import Image
+
+    paths, ys, sessions = [], [], []
+    for folder, cid in RICE_LEAF_TO_ID.items():
+        for p in sorted((RICE_LEAF_ROOT / "rice_leaves" / folder / "images").iterdir()):
+            if p.suffix.lower() not in IMG_EXT or p.name.startswith("aug_"):
+                continue
+            try:
+                with Image.open(p) as im:
+                    if im.size == (224, 224):  # augmented copy
+                        continue
+                    exif = im.getexif()
+                    stamp = exif.get(306) or exif.get_ifd(0x8769).get(36867)
+            except OSError:  # one file in the set is not a readable image
+                continue
+            m = re.search(r"(20\d{6})_(\d{4})", p.name)
+            if m:
+                session = f"{m.group(1)}_{m.group(2)}"
+            elif stamp:
+                session = stamp[:16].replace(":", "").replace(" ", "_")
+            else:
+                session = f"{folder}/{p.name}"
+            paths.append(str(p))
+            ys.append(INDEX[cid])
+            sessions.append(session)
+    return paths, ys, sessions
