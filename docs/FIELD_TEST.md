@@ -76,9 +76,30 @@ Supabase dashboard (Table editor → `field_samples`, Storage → `field-photos`
   before you trust a percentage. With 10 samples, one mistake moves the score by 10 points.
 - Spread them over several fields, villages and days (light, leaf age and weather change the
   photos), and over several testers if you can.
-- Paddy and sugarcane are **trial crops** in the app: on photo collections it had not seen, the
-  model was right much less often (see "How good is it?" in the README). Their field results
-  matter most. Save every paddy and sugarcane sample you can, including ones the app gets right.
+- Paddy, sugarcane and most vegetables (bottle gourd, okra, brinjal, chilli, onion, pumpkin,
+  ridge gourd, radish) are **trial crops** in the app: either the model was right much less often on
+  photo collections it had not seen, or all its photos came from one collection, so it could not be
+  tested on photos from elsewhere (see "How good is it?" in the README). Their field results matter
+  most. Save every sample of them you can, including ones the app gets right.
+
+## Without a KVK: a quick check with local people
+
+If no KVK, agriculture officer or lab can confirm the problems, a smaller check still shows whether
+the app is working:
+
+- **Who:** a few farmers, a fertiliser seller, and a local pesticide dealer who diagnoses plants
+  (ideally with a BSc in Agriculture). Ask each of them **before** they see the app's answer, and
+  save their answers as **Farmer** and **Expert / dealer**.
+- **Confirmed answer:** fill it in only when the dealer who diagnoses plants is sure *and* the farmer
+  agrees (or the damage is unmistakable, like yellow mosaic or rust powder on the fingers). Write
+  who, for example "Ramesh, pesticide dealer, BSc Ag". Leave it empty when they disagree.
+- **Read the result as a rough check,** not a measured accuracy: a dealer can be wrong, and may lean
+  towards a disease that needs a spray. If the app and the dealer agree on most plants, it is working;
+  where they often disagree on one disease, that disease needs better photos.
+- **Also try the photo check:** a photo of a vehicle or a person (the app should say "not a photo of
+  a crop leaf"), and a leaf of one crop with another crop picked (it should say "this looks like …").
+- **Doses:** ask the dealer to read the doses for the sprays he sells and note any he would change.
+  Send those notes back with the CSV.
 
 ## A fair test
 

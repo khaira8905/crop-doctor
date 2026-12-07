@@ -158,8 +158,16 @@ describe('wheat, paddy and sugarcane', () => {
     expect(d.status).toBe('disease')
     expect(d.top?.id).toBe('wheat_rust')
   })
-  it('does not answer for wheat when the photo looks like sugarcane', () => {
-    expect(diagnose(probsFor({ sugarcane_rust: 0.999 }), sim, 'wheat', M).status).toBe('not_this_crop')
+  it('answers for sugarcane, not wheat, when wheat was picked but the photo is clearly sugarcane', () => {
+    const d = diagnose(probsFor({ sugarcane_rust: 0.999 }), sim, 'wheat', M)
+    expect(d.crop).toBe('sugarcane')
+    expect(d.pickedCrop).toBe('wheat')
+    expect(d.top?.id).toBe('sugarcane_rust')
+  })
+  it('ships a model with the photo check', () => {
+    expect(M.photoCheckFloor).toBeTypeOf('number')
+    expect(M.otherCropMin).toBeGreaterThan(0.5)
+    expect(M.objectGroups).toContain('vehicle')
   })
   it('uses a crop\'s own "another crop?" floor when it has one', () => {
     const p = probsFor({ wheat_rust: 0.15, tomato_late_blight: 0.8 })

@@ -56,7 +56,7 @@ function confidenceKey(d: Diagnosis) {
 /** Everything a farmer needs to hear, as one plain text for read-aloud. */
 function speechText(d: Diagnosis, locale: Locale): string {
   const t = locale.ui
-  if (d.status === 'not_a_crop') return [`${t.notCropTitle}.`, ...notCropLines(d, locale, locale.crops[d.crop])].join(' ')
+  if (d.status === 'not_a_crop') return [`${t.notCropTitle}.`, ...notCropLines(d, locale, locale.crops[d.crop].toLocaleLowerCase(locale.code))].join(' ')
   const unsureContact = t.unsureContact.replace('{phone}', KISAN_CALL_CENTRE)
   if (!d.top || d.status === 'unsure' || d.status === 'not_this_crop') return `${t.unsureTitle}. ${t.unsureBody} ${unsureContact}`
   const other = d.pickedCrop ? `${otherCropTitle(d, locale)}. ` : ''
@@ -220,7 +220,7 @@ export function ResultView({ diagnosis, photoUrl, onRetake, onNutrients, onHome,
       {d.status === 'not_a_crop' && (
         <motion.div variants={riseItem}>
           <Card className="space-y-3">
-            {notCropLines(d, locale, locale.crops[d.crop]).map((line) => <p key={line}>{line}</p>)}
+            {notCropLines(d, locale, locale.crops[d.crop].toLocaleLowerCase(locale.code)).map((line) => <p key={line}>{line}</p>)}
             <Bullets items={locale.photoTips} />
           </Card>
         </motion.div>

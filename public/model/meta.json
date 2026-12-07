@@ -1,13 +1,38 @@
 {
-  "version": "53c-mlp512-a1e-3-2026-12-07",
+  "version": "99c-mlp512-a1e-3-2026-12-07",
   "classes": [
     "apple_black_rot",
     "apple_cedar_rust",
     "apple_healthy",
     "apple_scab",
+    "blackgram_healthy",
+    "blackgram_leaf_crinkle",
+    "blackgram_leaf_spot",
+    "blackgram_powdery_mildew",
+    "blackgram_yellow_mosaic",
     "blueberry_healthy",
+    "bottlegourd_alternaria",
+    "bottlegourd_anthracnose",
+    "bottlegourd_downy_mildew",
+    "bottlegourd_healthy",
+    "bottlegourd_mosaic",
+    "brinjal_healthy",
+    "brinjal_insect",
+    "brinjal_leaf_spot",
+    "brinjal_mosaic",
+    "brinjal_white_mold",
+    "brinjal_wilt",
+    "cauliflower_alternaria",
+    "cauliflower_black_rot",
+    "cauliflower_downy_mildew",
+    "cauliflower_healthy",
+    "cauliflower_insect",
     "cherry_healthy",
     "cherry_powdery_mildew",
+    "chilli_healthy",
+    "chilli_leaf_curl",
+    "chilli_leaf_spot",
+    "chilli_powdery_mildew",
     "corn_common_rust",
     "corn_gray_leaf_spot",
     "corn_healthy",
@@ -16,6 +41,18 @@
     "grape_esca",
     "grape_healthy",
     "grape_leaf_blight",
+    "luffa_alternaria",
+    "luffa_angular_leaf_spot",
+    "luffa_healthy",
+    "luffa_insect",
+    "luffa_mosaic",
+    "okra_downy_mildew",
+    "okra_healthy",
+    "okra_leaf_curl",
+    "okra_leaf_spot",
+    "onion_healthy",
+    "onion_iris_yellow_spot",
+    "onion_leaf_blight",
     "orange_citrus_greening",
     "peach_bacterial_spot",
     "peach_healthy",
@@ -24,6 +61,11 @@
     "potato_early_blight",
     "potato_healthy",
     "potato_late_blight",
+    "radish_alternaria",
+    "radish_downy_mildew",
+    "radish_flea_beetle",
+    "radish_healthy",
+    "radish_mosaic",
     "raspberry_healthy",
     "rice_bacterial_leaf_blight",
     "rice_blast",
@@ -32,6 +74,10 @@
     "rice_leaf_scald",
     "rice_sheath_blight",
     "soybean_healthy",
+    "squash_bacterial_leaf_spot",
+    "squash_downy_mildew",
+    "squash_healthy",
+    "squash_mosaic",
     "squash_powdery_mildew",
     "strawberry_healthy",
     "strawberry_leaf_scorch",
@@ -73,38 +119,116 @@
   },
   "outputs": {
     "probs": "probs",
-    "similarity": "sim"
+    "similarity": "sim",
+    "objects": "objects",
+    "leaf": "leaf"
   },
-  "similarityFloor": 0.2352,
-  "cropMassFloor": 0.0144,
+  "photoCheckFloor": -2.671,
+  "objectGroups": [
+    "insect",
+    "scene",
+    "plant",
+    "produce",
+    "animal",
+    "person",
+    "vehicle",
+    "food",
+    "machine",
+    "building",
+    "furniture",
+    "object"
+  ],
+  "plantGroups": [
+    "plant",
+    "produce",
+    "insect"
+  ],
+  "otherCropMin": 0.86,
+  "similarityFloor": 0.2645,
+  "cropMassFloor": 0.0022,
   "cropMassFloors": {
-    "apple": 0.036,
-    "tomato": 0.0645,
+    "apple": 0.0242,
+    "tomato": 0.0222,
     "wheat": 0.3,
     "sugarcane": 0.3,
-    "rice": 0.0449
+    "rice": 0.2567,
+    "potato": 0.1562,
+    "bottlegourd": 0.3,
+    "okra": 0.3,
+    "brinjal": 0.3,
+    "cauliflower": 0.3,
+    "chilli": 0.2731,
+    "onion": 0.3,
+    "squash": 0.3,
+    "luffa": 0.2087,
+    "radish": 0.3,
+    "blackgram": 0.3
   },
   "minContrast": 0.02,
   "bands": {
-    "high": 0.83,
+    "high": 0.85,
     "medium": 0.45
   },
   "cropBands": {
     "wheat": {
-      "high": 0.83,
+      "high": 0.85,
       "medium": 0.45
     },
     "sugarcane": {
-      "high": 0.83,
+      "high": 0.85,
       "medium": 0.45
     },
     "rice": {
-      "high": 0.83,
+      "high": 0.85,
+      "medium": 0.45
+    },
+    "potato": {
+      "high": 0.85,
+      "medium": 0.45
+    },
+    "bottlegourd": {
+      "high": 0.85,
+      "medium": 0.45
+    },
+    "okra": {
+      "high": 0.96,
+      "medium": 0.45
+    },
+    "brinjal": {
+      "high": 0.91,
+      "medium": 0.52
+    },
+    "cauliflower": {
+      "high": 0.85,
+      "medium": 0.45
+    },
+    "chilli": {
+      "high": 0.85,
+      "medium": 0.45
+    },
+    "onion": {
+      "high": 0.88,
+      "medium": 0.45
+    },
+    "squash": {
+      "high": 0.85,
+      "medium": 0.45
+    },
+    "luffa": {
+      "high": 0.85,
+      "medium": 0.45
+    },
+    "radish": {
+      "high": 0.85,
+      "medium": 0.45
+    },
+    "blackgram": {
+      "high": 0.85,
       "medium": 0.45
     }
   },
   "singleDiseaseMin": 0.5,
-  "temperature": 2.7,
+  "temperature": 2.1,
   "config": "mlp512-a1e-3",
   "fieldTestPerClass": {
     "apple_cedar_rust": [
@@ -129,19 +253,19 @@
     ],
     "corn_common_rust": [
       10,
-      0.5
+      0.6
     ],
     "corn_gray_leaf_spot": [
       4,
-      0.0
+      0.25
     ],
     "corn_northern_leaf_blight": [
       12,
-      0.4166666666666667
+      0.5
     ],
     "grape_black_rot": [
       8,
-      0.875
+      0.625
     ],
     "grape_healthy": [
       12,
@@ -153,7 +277,7 @@
     ],
     "pepper_bacterial_spot": [
       9,
-      1.0
+      0.7777777777777778
     ],
     "pepper_healthy": [
       8,
@@ -161,11 +285,11 @@
     ],
     "potato_early_blight": [
       8,
-      0.625
+      0.375
     ],
     "potato_late_blight": [
-      8,
-      0.75
+      52,
+      0.9807692307692307
     ],
     "raspberry_healthy": [
       7,
@@ -176,8 +300,8 @@
       1.0
     ],
     "squash_powdery_mildew": [
-      6,
-      1.0
+      60,
+      0.75
     ],
     "strawberry_healthy": [
       8,
@@ -185,7 +309,7 @@
     ],
     "tomato_bacterial_spot": [
       9,
-      0.3333333333333333
+      0.4444444444444444
     ],
     "tomato_early_blight": [
       9,
@@ -193,7 +317,7 @@
     ],
     "tomato_healthy": [
       8,
-      0.375
+      0.625
     ],
     "tomato_late_blight": [
       10,
@@ -205,75 +329,263 @@
     ],
     "tomato_mosaic_virus": [
       10,
-      0.3
+      0.1
     ],
     "tomato_septoria_leaf_spot": [
       11,
-      0.6363636363636364
+      0.7272727272727273
     ],
     "tomato_yellow_leaf_curl_virus": [
       6,
-      0.6666666666666666
+      0.5
     ],
     "wheat_head_scab": [
       300,
-      0.9333333333333333
+      0.9266666666666666
     ],
     "wheat_healthy": [
       300,
-      0.9033333333333333
+      0.89
     ],
     "wheat_powdery_mildew": [
-      300,
-      0.8933333333333333
+      603,
+      0.8540630182421227
     ],
     "wheat_rust": [
       300,
-      0.8566666666666667
+      0.8866666666666667
     ],
     "sugarcane_healthy": [
-      255,
-      0.8627450980392157
+      270,
+      0.9592592592592593
     ],
     "sugarcane_mosaic": [
       69,
-      0.8985507246376812
+      0.7391304347826086
     ],
     "sugarcane_red_rot": [
-      78,
-      0.7435897435897436
+      107,
+      0.897196261682243
     ],
     "sugarcane_rust": [
-      165,
-      0.9151515151515152
+      161,
+      0.937888198757764
     ],
     "sugarcane_yellow_leaf": [
-      325,
-      0.9138461538461539
+      321,
+      0.7975077881619937
     ],
     "rice_bacterial_leaf_blight": [
-      14,
-      0.2857142857142857
+      29,
+      0.5862068965517241
     ],
     "rice_blast": [
-      15,
-      0.26666666666666666
+      140,
+      0.75
     ],
     "rice_brown_spot": [
-      23,
-      0.6956521739130435
+      58,
+      0.6206896551724138
     ],
     "rice_healthy": [
-      23,
-      1.0
+      131,
+      0.7251908396946565
     ],
     "rice_leaf_scald": [
-      13,
-      0.15384615384615385
+      90,
+      0.7666666666666667
     ],
     "rice_sheath_blight": [
-      44,
-      0.8636363636363636
+      41,
+      0.8048780487804879
+    ],
+    "potato_healthy": [
+      30,
+      1.0
+    ],
+    "bottlegourd_alternaria": [
+      33,
+      0.5757575757575758
+    ],
+    "bottlegourd_anthracnose": [
+      117,
+      0.7948717948717948
+    ],
+    "bottlegourd_downy_mildew": [
+      45,
+      0.8222222222222222
+    ],
+    "bottlegourd_healthy": [
+      71,
+      0.9577464788732394
+    ],
+    "bottlegourd_mosaic": [
+      37,
+      0.7297297297297297
+    ],
+    "okra_downy_mildew": [
+      31,
+      0.7419354838709677
+    ],
+    "okra_healthy": [
+      47,
+      0.8723404255319149
+    ],
+    "okra_leaf_curl": [
+      34,
+      0.47058823529411764
+    ],
+    "okra_leaf_spot": [
+      113,
+      0.8938053097345132
+    ],
+    "brinjal_healthy": [
+      225,
+      0.6177777777777778
+    ],
+    "brinjal_insect": [
+      82,
+      0.6951219512195121
+    ],
+    "brinjal_leaf_spot": [
+      84,
+      0.30952380952380953
+    ],
+    "brinjal_mosaic": [
+      204,
+      0.7205882352941176
+    ],
+    "brinjal_white_mold": [
+      9,
+      0.1111111111111111
+    ],
+    "brinjal_wilt": [
+      9,
+      0.5555555555555556
+    ],
+    "cauliflower_alternaria": [
+      8,
+      1.0
+    ],
+    "cauliflower_black_rot": [
+      211,
+      0.8341232227488151
+    ],
+    "cauliflower_downy_mildew": [
+      26,
+      1.0
+    ],
+    "cauliflower_healthy": [
+      192,
+      0.9114583333333334
+    ],
+    "cauliflower_insect": [
+      55,
+      0.8
+    ],
+    "chilli_healthy": [
+      10,
+      0.6
+    ],
+    "chilli_leaf_curl": [
+      16,
+      0.875
+    ],
+    "chilli_leaf_spot": [
+      23,
+      0.9565217391304348
+    ],
+    "chilli_powdery_mildew": [
+      15,
+      1.0
+    ],
+    "onion_healthy": [
+      64,
+      0.96875
+    ],
+    "onion_iris_yellow_spot": [
+      42,
+      0.6428571428571429
+    ],
+    "onion_leaf_blight": [
+      13,
+      0.6153846153846154
+    ],
+    "squash_bacterial_leaf_spot": [
+      60,
+      0.5333333333333333
+    ],
+    "squash_downy_mildew": [
+      60,
+      0.9333333333333333
+    ],
+    "squash_healthy": [
+      60,
+      0.85
+    ],
+    "squash_mosaic": [
+      60,
+      0.8666666666666667
+    ],
+    "luffa_alternaria": [
+      40,
+      0.825
+    ],
+    "luffa_angular_leaf_spot": [
+      36,
+      0.4722222222222222
+    ],
+    "luffa_healthy": [
+      38,
+      0.631578947368421
+    ],
+    "luffa_insect": [
+      33,
+      0.8484848484848485
+    ],
+    "luffa_mosaic": [
+      36,
+      0.8888888888888888
+    ],
+    "radish_alternaria": [
+      79,
+      1.0
+    ],
+    "radish_downy_mildew": [
+      90,
+      0.9888888888888889
+    ],
+    "radish_flea_beetle": [
+      77,
+      1.0
+    ],
+    "radish_healthy": [
+      92,
+      1.0
+    ],
+    "radish_mosaic": [
+      82,
+      1.0
+    ],
+    "blackgram_healthy": [
+      115,
+      1.0
+    ],
+    "blackgram_leaf_crinkle": [
+      144,
+      0.9791666666666666
+    ],
+    "blackgram_leaf_spot": [
+      124,
+      0.9758064516129032
+    ],
+    "blackgram_powdery_mildew": [
+      27,
+      0.9259259259259259
+    ],
+    "blackgram_yellow_mosaic": [
+      286,
+      0.9825174825174825
     ]
   }
 }

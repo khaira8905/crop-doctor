@@ -3,6 +3,9 @@
 // Needs Playwright with Chromium and the photo folders under ml/data (or PLANTDOC_DIR, WHEAT_DIR,
 // SUGARCANE_DIR, RICE_LEAF_DIR). Checks English, Hindi, the nutrient check and offline use.
 // It checks that the whole flow works; it is not an accuracy test (see ml/eval_app.py for that).
+// EXTRA_CASES=cases.json adds the vegetables and the photo check: {"car": "<photo of a vehicle>",
+// "cases": {"<crop id>": "<photo of that crop>", ...}}; the cauliflower photo is also checked with
+// tomato picked, which should give the cauliflower result with an "it looks like" note.
 const { chromium, devices } = require('playwright')
 const fs = require('fs')
 const PD = (process.env.PLANTDOC_DIR || 'ml/data/PlantDoc-Dataset') + '/test'
@@ -14,6 +17,11 @@ const BASE = process.env.BASE_URL || 'http://localhost:4173'
 /** The i-th photo (sorted by name) in a folder, skipping generated "aug_" copies. */
 const nth = (dir, i) => `${dir}/${fs.readdirSync(dir).filter((f) => !f.startsWith('aug_')).sort()[i]}`
 const pick = (dir, i) => nth(`${PD}/${dir}`, i)
+const extra = process.env.EXTRA_CASES ? JSON.parse(fs.readFileSync(process.env.EXTRA_CASES, 'utf8')) : null
+const CROP_BUTTON = {
+  bottlegourd: 'Bottle gourd', okra: 'Okra', brinjal: 'Brinjal', cauliflower: 'Cauliflower', chilli: 'Chilli',
+  onion: 'Onion', luffa: 'Ridge / sponge gourd', radish: 'Radish', blackgram: 'Black gram', squash: 'Pumpkin',
+}
 const cases = [
   ['Potato', pick('Potato leaf late blight', 0)],
   ['Tomato', pick('Tomato leaf late blight', 0)],
@@ -39,7 +47,9 @@ async function runCheck(page, crop, file) {
   const conf = await page.locator('main').getByText(/^(Very likely|Likely|Not sure|लगभग पक्का|शायद|पक्का नहीं)/).first()
     .innerText({ timeout: 1000 }).catch(() => '')
   const trial = await page.locator('main').getByText(/photo check is new|फोटो जाँच नई/).count()
-  return { head, conf: conf + (trial ? ' [trial notice]' : ''), ms }
+  const other = await page.locator('main').getByText(/^This looks like .*, not |नहीं, .* जैसा दिखता है$/).first()
+    .innerText({ timeout: 500 }).catch(() => '')
+  return { head, conf: conf + (trial ? ' [trial notice]' : '') + (other ? ` [${other}]` : ''), ms }
 }
 
 ;(async () => {
@@ -64,6 +74,24 @@ async function runCheck(page, crop, file) {
     await page.getByRole('button', { name: 'Home' }).first().click()
   }
 
+  if (extra) {
+    for (const [crop, file] of Object.entries(extra.cases)) {
+      const r = await runCheck(page, CROP_BUTTON[crop], file)
+      console.log(`[en] ${CROP_BUTTON[crop].padEnd(20)} ${file.split('/').slice(-2).join('/').padEnd(40)} -> ${r.head} | ${r.conf} | ${r.ms} ms`)
+      await page.getByRole('button', { name: 'Home' }).first().click()
+    }
+    if (extra.cases.cauliflower) {
+      const r = await runCheck(page, 'Tomato', extra.cases.cauliflower)
+      console.log(`[en] wrong crop: cauliflower photo, Tomato picked -> ${r.head} | ${r.conf}`)
+      await page.screenshot({ path: `${OUT}/03b-other-crop-en.png`, fullPage: true })
+      await page.getByRole('button', { name: 'Home' }).first().click()
+    }
+    const r = await runCheck(page, 'Wheat', extra.car)
+    console.log(`[en] photo of a vehicle, Wheat picked -> ${r.head} | ${await page.locator('main p').first().innerText()}`)
+    await page.screenshot({ path: `${OUT}/03c-not-a-crop-en.png`, fullPage: true })
+    await page.getByRole('button', { name: 'Home' }).first().click()
+  }
+
   // Hindi
   await page.getByRole('button', { name: /हिंदी|English/ }).first().click().catch(() => {})
   const lang = await page.evaluate(() => document.documentElement.lang)
@@ -72,6 +100,12 @@ async function runCheck(page, crop, file) {
     const r = await runCheck(page, 'आलू', pick('Potato leaf late blight', 1))
     console.log(`[hi] आलू late blight -> ${r.head} | ${r.conf} | ${r.ms} ms`)
     await page.screenshot({ path: `${OUT}/04-result-hi.png`, fullPage: true })
+    if (extra) {
+      await page.getByRole('button', { name: /मुख्य|होम/ }).first().click().catch(() => page.goto(BASE))
+      const r2 = await runCheck(page, 'गेहूँ', extra.car)
+      console.log(`[hi] वाहन की फोटो, गेहूँ चुना -> ${r2.head}`)
+      await page.screenshot({ path: `${OUT}/04b-not-a-crop-hi.png`, fullPage: true })
+    }
   }
 
   // Nutrient check (current language), with long, narrow leaves (wheat, paddy, sugarcane)
