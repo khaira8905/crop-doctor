@@ -37,4 +37,6 @@ export interface Locale {
   nutrients: Record<NutrientId, NutrientText>
   safety: string[]
   photoTips: string[]
+  /** Short general farming tips shown one at a time on the home screen. */
+  farmTips: string[]
 }
