@@ -288,3 +288,7 @@ Pictures in the app itself (`public/hero-paddy-*.webp`, `public/crops/`), all cr
 - Photo quality matters: one leaf, filling the frame, in daylight.
 - The "not a crop" check learnt from everyday photos (people, vehicles, rooms, food). Odd photos it has not seen, such as a screenshot of a leaf photo, can still get a crop answer.
 - Nutrient shortages are found by questions, not by the photo model.
+
+## Licence
+
+© 2026 Gurjashan Singh Khaira. All rights reserved. The code is published for viewing; please ask before reusing it. The model files in `public/model/` follow the dataset licences listed under [Data and licences](#data-and-licences).
