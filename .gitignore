@@ -10,3 +10,8 @@ ml/*.npz
 ml/export*
 ml/*.log
 __pycache__/
+
+# Local settings and Vercel link
+.env
+.env*.local
+.vercel/

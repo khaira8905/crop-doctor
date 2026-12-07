@@ -1,10 +1,12 @@
-import { Camera, CheckCircle2, History, Loader2, ShieldCheck } from 'lucide-react'
+import { Camera, CheckCircle2, FlaskConical, History, Loader2, ShieldCheck } from 'lucide-react'
 import { useLocale } from '../locales'
 import { LeafPicture } from './LeafPicture'
 import { Card } from './ui'
 
-export function Home({ offlineReady, onCheck, onNutrients, onHistory, historyCount }: {
+export function Home({ offlineReady, onCheck, onNutrients, onHistory, historyCount, fieldMode, onFieldTest }: {
   offlineReady: boolean
+  fieldMode: boolean
+  onFieldTest: () => void
   onCheck: () => void
   onNutrients: () => void
   onHistory: () => void
@@ -47,7 +49,17 @@ export function Home({ offlineReady, onCheck, onNutrients, onHistory, historyCou
         <p className="flex items-center gap-2">
           <ShieldCheck size={18} className="text-leaf-700" aria-hidden /> {t('modelNote')}
         </p>
+        {fieldMode && (
+          <p className="flex items-center gap-2 font-semibold text-sky-900">
+            <FlaskConical size={18} aria-hidden /> {t('fieldTestOn')}
+          </p>
+        )}
       </Card>
+
+      <button type="button" onClick={onFieldTest} className="flex min-h-12 w-full items-center gap-3 rounded-2xl px-4 text-left text-sm text-stone-600 ring-1 ring-stone-200">
+        <FlaskConical size={18} aria-hidden />
+        <span><span className="font-semibold text-stone-800">{t('fieldTest')}</span> · {t('fieldTestSub')}</span>
+      </button>
     </div>
   )
 }

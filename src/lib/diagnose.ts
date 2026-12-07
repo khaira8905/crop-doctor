@@ -4,6 +4,9 @@ import {
 
 /** Thresholds that come with the trained model (public/model/meta.json). */
 export interface ModelMeta {
+  /** Which trained model this is, saved with field-test samples. */
+  version?: string
+  config?: string
   classes: string[]
   input: { name: string; size: number; resize: number; mean: number[]; std: number[]; layout: 'NCHW' }
   outputs: { probs: string; similarity: string }

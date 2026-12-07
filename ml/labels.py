@@ -113,6 +113,11 @@ RICE_LEAF_TO_ID = {
     "sheath_blight": "rice_sheath_blight",
 }
 
+# More paddy photos (Hugging Face mirrors made by the AgML project, all CC BY 4.0), unpacked by
+# unpack_hf.py: Sethy et al. 2020 (Odisha, India), Dhan-Shomadhan (Bangladesh), a rice bacterial and
+# fungal disease set (Bangladesh) and Shakeel 2025. See unpack_hf.py for the label mapping.
+PADDY_EXTRA_ROOT = Path(os.environ.get("PADDY_EXTRA_DIR", "data/hf_img"))
+
 # The first model had only the 38 PlantVillage classes; cached features from then use this order.
 LEGACY_CLASSES = sorted(PV_TO_ID.values())
 CLASSES = sorted(set(PV_TO_ID.values()) | set(WHEAT_TO_ID.values()) | set(SUGARCANE_TO_ID.values())
@@ -158,6 +163,24 @@ def wheat() -> tuple[list[str], list[int]]:
 
 def sugarcane() -> tuple[list[str], list[int]]:
     return _folders(SUGARCANE_ROOT, SUGARCANE_TO_ID)
+
+
+def paddy_extra() -> tuple[list[str], list[str], list[str], list[str]]:
+    """The extra paddy photos as (paths, class ids, groups, sources). A group holds photos that are
+    copies or crops of one original. Left out: Shakeel photos that are copies of Sethy photos, and
+    labels the app has no class for (narrow brown leaf spot, hispa)."""
+    import csv
+
+    paths, ys, groups, sources = [], [], [], []
+    with open(PADDY_EXTRA_ROOT / "index.csv") as fh:
+        for r in csv.DictReader(fh):
+            if not r["class_id"] or (r["source"] == "shakeel" and r["group"].startswith("sethy:")):
+                continue
+            paths.append(str(PADDY_EXTRA_ROOT / r["source"] / r["class_id"] / Path(r["path"]).name))
+            ys.append(r["class_id"])
+            groups.append(r["group"])
+            sources.append(r["source"])
+    return paths, ys, groups, sources
 
 
 def rice_leaf() -> tuple[list[str], list[int], list[str]]:

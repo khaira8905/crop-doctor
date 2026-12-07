@@ -2,6 +2,8 @@ import { Loader2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { CropPicker } from './components/CropPicker'
+import { FieldSaveCard } from './components/FieldSaveCard'
+import { FieldTest } from './components/FieldTest'
 import { Header } from './components/Header'
 import { HistoryView } from './components/HistoryView'
 import { Home } from './components/Home'
@@ -12,6 +14,7 @@ import { ResultView } from './components/ResultView'
 import { Button, Card } from './components/ui'
 import type { CropId } from './data/catalog'
 import { diagnose, type Diagnosis } from './lib/diagnose'
+import { clearFieldSettings, loadFieldSettings, uploadPending, type FieldSettings } from './lib/fieldTest'
 import { addHistory, clearHistory, loadHistory, type HistoryEntry } from './lib/history'
 import { analyse, loadModel, thumbnail } from './lib/model'
 import { LOCALES, LocaleContext, getLocale, makeT, type LocaleState } from './locales'
@@ -21,10 +24,11 @@ type Screen =
   | { name: 'crop' }
   | { name: 'photo'; crop: CropId }
   | { name: 'working'; crop: CropId; modelLoading: boolean }
-  | { name: 'result'; crop: CropId; diagnosis: Diagnosis; photoUrl: string }
+  | { name: 'result'; crop: CropId; diagnosis: Diagnosis; photoUrl: string; photo: File; modelVersion: string }
   | { name: 'error'; crop: CropId }
   | { name: 'nutrient' }
   | { name: 'history' }
+  | { name: 'field'; openId?: string }
 
 const LANG_KEY = 'crop-doctor:lang'
 
@@ -33,6 +37,7 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>({ name: 'home' })
   const [history, setHistory] = useState<HistoryEntry[]>(() => loadHistory())
   const [modelReady, setModelReady] = useState(false)
+  const [fieldSettings, setFieldSettings] = useState<FieldSettings | null>(() => loadFieldSettings())
   const { offlineReady: [swReady] } = useRegisterSW()
 
   const locale = getLocale(lang) ?? LOCALES[0]
@@ -56,6 +61,15 @@ export default function App() {
     loadModel().then(() => setModelReady(true), () => setModelReady(false))
   }, [lang])
 
+  // Field test mode: send samples saved without signal at start and whenever the phone is back online.
+  useEffect(() => {
+    if (!fieldSettings) return
+    const send = () => void uploadPending(fieldSettings.code).catch(() => undefined)
+    send()
+    window.addEventListener('online', send)
+    return () => window.removeEventListener('online', send)
+  }, [fieldSettings])
+
   // Release the previous photo when leaving a result.
   useEffect(() => {
     if (screen.name !== 'result') return
@@ -70,7 +84,8 @@ export default function App() {
       setModelReady(true)
       const diagnosis = diagnose(raw.probs, raw.similarity, crop, raw.meta, raw.contrast)
       const photoUrl = URL.createObjectURL(file)
-      setScreen({ name: 'result', crop, diagnosis, photoUrl })
+      const modelVersion = raw.meta.version ?? raw.meta.config ?? 'unknown'
+      setScreen({ name: 'result', crop, diagnosis, photoUrl, photo: file, modelVersion })
       const thumb = await thumbnail(file).catch(() => '')
       setHistory(addHistory({
         id: crypto.randomUUID?.() ?? String(Date.now()),
@@ -98,7 +113,7 @@ export default function App() {
   const home = () => setScreen({ name: 'home' })
   const back: (() => void) | undefined = (() => {
     switch (screen.name) {
-      case 'crop': case 'nutrient': case 'history': return home
+      case 'crop': case 'nutrient': case 'history': case 'field': return home
       case 'photo': return () => setScreen({ name: 'crop' })
       case 'result': case 'error': return () => setScreen({ name: 'photo', crop: screen.crop })
       default: return undefined
@@ -117,6 +132,8 @@ export default function App() {
             onCheck={() => setScreen({ name: 'crop' })}
             onNutrients={() => setScreen({ name: 'nutrient' })}
             onHistory={() => setScreen({ name: 'history' })}
+            fieldMode={fieldSettings !== null}
+            onFieldTest={() => setScreen({ name: 'field' })}
           />
         )}
         {screen.name === 'crop' && <CropPicker onPick={(crop) => setScreen({ name: 'photo', crop })} onNutrients={() => setScreen({ name: 'nutrient' })} />}
@@ -134,6 +151,28 @@ export default function App() {
             onRetake={() => setScreen({ name: 'photo', crop: screen.crop })}
             onNutrients={() => setScreen({ name: 'nutrient' })}
             onHome={home}
+          />
+        )}
+        {screen.name === 'result' && fieldSettings && (
+          <div className="mt-4">
+            <FieldSaveCard
+              diagnosis={screen.diagnosis}
+              photo={screen.photo}
+              modelVersion={screen.modelVersion}
+              settings={fieldSettings}
+              onOpinions={(id) => setScreen({ name: 'field', openId: id })}
+            />
+          </div>
+        )}
+        {screen.name === 'field' && (
+          <FieldTest
+            settings={fieldSettings}
+            openId={screen.openId}
+            onSettings={(s) => {
+              if (!s) clearFieldSettings()
+              setFieldSettings(s)
+              if (!s) home()
+            }}
           />
         )}
         {screen.name === 'error' && (
