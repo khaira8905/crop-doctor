@@ -66,8 +66,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg'],
       manifest: {
-        name: 'Crop Doctor · फसल डॉक्टर',
-        short_name: 'Crop Doctor',
+        name: 'Fasal Saathi · फसल साथी',
+        short_name: 'Fasal Saathi',
         description: 'Offline crop disease and nutrient check for farmers, in Hindi and English.',
         theme_color: '#166534',
         background_color: '#f7f5ee',

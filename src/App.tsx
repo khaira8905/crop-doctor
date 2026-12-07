@@ -52,7 +52,7 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.lang = locale.code
-    document.title = `${locale.ui.appName} · ${locale.code === 'hi' ? 'Crop Doctor' : 'फसल डॉक्टर'}`
+    document.title = `${locale.ui.appName} · ${locale.code === 'hi' ? 'Fasal Saathi' : 'फसल साथी'}`
   }, [locale])
 
   // Load the model in the background once a language is chosen, so the first check is quick.

@@ -58,7 +58,7 @@ async function checkLeaf(page, crop, file) {
   check(true, 'right tester code opens the field test page')
 
   // Check a wheat leaf and save it as a sample.
-  await page.getByRole('button', { name: /Crop Doctor|फसल डॉक्टर/ }).click()
+  await page.getByRole('button', { name: /Fasal Saathi|फसल साथी/ }).click()
   check(await page.getByText(/Field test mode is on/).isVisible(), 'home says field test mode is on')
   await checkLeaf(page, 'Wheat', nth(`${WHEAT}/Rust`, 0))
   const appSaid = await page.locator('main h2').first().innerText()
@@ -103,13 +103,13 @@ async function checkLeaf(page, crop, file) {
   await page.screenshot({ path: `${OUT}/field-04-dashboard.png`, fullPage: true })
 
   // Save a sample with no connection; it waits on the phone and is sent later.
-  await page.getByRole('button', { name: /Crop Doctor|फसल डॉक्टर/ }).click()
+  await page.getByRole('button', { name: /Fasal Saathi|फसल साथी/ }).click()
   await context.setOffline(true)
   await checkLeaf(page, 'Sugarcane', nth(`${SUGARCANE}/RedRot`, 0))
   await page.getByRole('button', { name: 'Save sample' }).click()
   await page.getByText(/Saved on this phone/).waitFor({ timeout: 20000 })
   check(true, 'offline sample is kept on the phone')
-  await page.getByRole('button', { name: /Crop Doctor|फसल डॉक्टर/ }).click()
+  await page.getByRole('button', { name: /Fasal Saathi|फसल साथी/ }).click()
   await page.getByRole('button', { name: /Field test/ }).click()
   check(await page.getByText('1 waiting to send').waitFor({ timeout: 10000 }).then(() => true, () => false), 'field page shows 1 waiting to send')
   await context.setOffline(false)

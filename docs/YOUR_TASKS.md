@@ -40,7 +40,7 @@ key**. Without it the app works, but saving field samples fails with "Storage is
 
 1. Supabase dashboard → project **crop-doctor** (`lhvibuduitoctpfccntn`) → **Project Settings →
    API Keys** → **Secret keys** → create one (name it `vercel`) and copy it (`sb_secret_…`).
-2. Vercel dashboard → project **crop-doctor** → **Settings → Environment Variables** → add:
+2. Vercel dashboard → project **fasal-saathi** → **Settings → Environment Variables** → add:
 
    | Name | Value | Notes |
    |---|---|---|

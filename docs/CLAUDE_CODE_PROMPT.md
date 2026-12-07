@@ -1,4 +1,4 @@
-# Prompt for Claude Code: deploy and test Crop Doctor
+# Prompt for Claude Code: deploy and test Fasal Saathi
 
 Use this to have Claude Code finish or redo the deployment, for example in a new session after
 the GitHub repository exists. Start a Claude Code session on the `crop-doctor` repository (with
@@ -6,7 +6,8 @@ the Vercel and Supabase connectors switched on) and paste everything below the l
 
 ---
 
-You are working on **Crop Doctor**, an offline crop disease checker for Indian farmers in Hindi
+You are working on **Fasal Saathi** (फसल साथी; called Crop Doctor until December 2026; the
+repository and Supabase project keep the name `crop-doctor`), an offline crop disease checker for Indian farmers in Hindi
 and English (React + Vite PWA; the disease model runs in the browser with onnxruntime-web).
 Read `README.md`, `docs/YOUR_TASKS.md` and `docs/FIELD_TEST.md` first.
 
@@ -33,7 +34,7 @@ Read `README.md`, `docs/YOUR_TASKS.md` and `docs/FIELD_TEST.md` first.
    Supabase project, apply `supabase/migrations/*.sql`. Run the security advisor; the only
    expected note is "RLS enabled, no policy" on `field_samples`, which is intended. Never add a
    policy that lets `anon` read or write it.
-4. Vercel: if there is no project yet, create one from the GitHub repo (framework Vite; the
+4. Vercel: if there is no project yet, create one named `fasal-saathi` from the GitHub repo (framework Vite; the
    settings are in `vercel.json`). Set these environment variables for Production and Preview:
    - `SUPABASE_URL=https://lhvibuduitoctpfccntn.supabase.co`
    - `FIELD_TEST_CODE`: generate three random words and tell the user the code.

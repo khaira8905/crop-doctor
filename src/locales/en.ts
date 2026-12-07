@@ -1,7 +1,7 @@
 import type { Locale } from './types'
 
 export const ui = {
-  appName: 'Crop Doctor',
+  appName: 'Fasal Saathi',
   tagline: 'Photo check for crop diseases and nutrient problems. Works without internet.',
   chooseLanguage: 'Choose your language',
   checkCrop: 'Check my crop',

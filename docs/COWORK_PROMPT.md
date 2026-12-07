@@ -11,7 +11,7 @@ wait until it says the code is pushed, then tell Cowork **"pushed"**.
 
 ---
 
-You are helping me (GitHub user `khaira8905`) put my app **Crop Doctor** online. The code is
+You are helping me (GitHub user `khaira8905`) put my app **Fasal Saathi** (फसल साथी) online. The code is
 finished and tested; it lives in a Claude Code session that cannot use my accounts. Your job is
 only the steps that need my logins, in my browser. Work through the parts in order, check each
 step on screen before moving on, and stop and ask me if anything looks different from what is
@@ -50,11 +50,16 @@ described here or if a login, two-factor code or payment page appears.
    **crop-doctor**). Under **Secret keys**, click **Add new secret key**, name it `vercel`, and
    create it. Keep this tab open; you will copy the key (it starts with `sb_secret_`) in step 7.
 6. Open https://vercel.com/dashboard.
-   - If a project named **crop-doctor** already exists (Claude Code may have created it), open it
-     and go to **Settings → Git**; if no repository is connected, connect
-     `khaira8905/crop-doctor`. Then go to **Settings → Environment Variables** for step 7.
-   - If there is no such project: **Add New… → Project**, import `khaira8905/crop-doctor`. Keep
-     the settings Vercel detects (framework **Vite**, build `npm run build`, output `dist`; they
+   - The app is called **Fasal Saathi**, so the Vercel project is named **`fasal-saathi`** (that
+     name becomes the web address). The GitHub repository keeps the old name `crop-doctor`.
+   - If a project named **fasal-saathi** or **crop-doctor** already exists (Claude Code may have
+     created it), open it. If it is called `crop-doctor`, rename it to `fasal-saathi` in
+     **Settings → General → Project Name**, and in **Settings → Domains** add
+     `fasal-saathi.vercel.app` (if Vercel says it is taken, try `fasal-saathi-app.vercel.app`).
+     Go to **Settings → Git**; if no repository is connected, connect `khaira8905/crop-doctor`.
+     Then go to **Settings → Environment Variables** for step 7.
+   - If there is no such project: **Add New… → Project**, import `khaira8905/crop-doctor`, and
+     change **Project Name** to `fasal-saathi` before deploying. Keep the other settings Vercel detects (framework **Vite**, build `npm run build`, output `dist`; they
      come from `vercel.json`). Open **Environment Variables** on the same page for step 7, then
      click **Deploy**.
 7. Add these environment variables, each for **Production** and **Preview**. Skip any that
@@ -76,7 +81,7 @@ described here or if a login, two-factor code or payment page appears.
 10. Check the live site. Find the production address on the project page (it ends in
     `.vercel.app`).
     - Open `https://<address>/api/health`. It must show `"ok":true` and `"fieldTestReady":true`.
-    - Open `https://<address>/`. The Crop Doctor home screen must appear (language choice, then
+    - Open `https://<address>/`. The Fasal Saathi (फसल साथी) home screen must appear (language choice, then
       "Check my crop").
 
 ## Report

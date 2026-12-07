@@ -120,7 +120,7 @@ function FieldDashboard({ settings, onLeave, openId }: { settings: FieldSettings
     const blob = new Blob(['﻿', toCsv(samples ?? [])], { type: 'text/csv;charset=utf-8' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
-    a.download = `crop-doctor-field-samples-${new Date().toISOString().slice(0, 10)}.csv`
+    a.download = `fasal-saathi-field-samples-${new Date().toISOString().slice(0, 10)}.csv`
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
   }

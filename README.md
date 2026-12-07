@@ -1,4 +1,6 @@
-# Crop Doctor · फसल डॉक्टर
+# Fasal Saathi · फसल साथी
+
+*Fasal Saathi* means "crop companion". (Until December 2026 it was called Crop Doctor; the repository, the Supabase project and the storage keys on phones keep the name `crop-doctor`.)
 
 A phone app for farmers. Take a photo of a sick leaf and it tells you, in **Hindi or English**:
 
@@ -45,7 +47,7 @@ node scripts/field-check.cjs       # field test mode: save, opinions, comparison
 
 | Part | Where | What |
 |---|---|---|
-| App (frontend) | Vercel | the static site from `npm run build` |
+| App (frontend) | Vercel, project `fasal-saathi` | the static site from `npm run build` |
 | Field test API (backend) | Vercel Functions | `api/health.ts`, `api/samples.ts`, `api/second-opinion.ts`; the code is in `server/` |
 | Database and photos | Supabase | table `field_samples` and private bucket `field-photos` (`supabase/migrations/`) |
 | Source | GitHub | Vercel deploys each push to `main` |

@@ -5,7 +5,7 @@ export const hi: Locale = {
   label: 'हिंदी',
   speechLang: 'hi-IN',
   ui: {
-    appName: 'फसल डॉक्टर',
+    appName: 'फसल साथी',
     tagline: 'फोटो से फसल के रोग और पोषक तत्वों की कमी की जाँच। बिना इंटरनेट के भी चलता है।',
     chooseLanguage: 'अपनी भाषा चुनें',
     checkCrop: 'मेरी फसल जाँचें',

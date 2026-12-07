@@ -1,6 +1,6 @@
 # Field test guide
 
-How to test Crop Doctor in real fields and compare it, photo by photo, with the farmer, an expert
+How to test Fasal Saathi in real fields and compare it, photo by photo, with the farmer, an expert
 or dealer, and other AI models (ChatGPT, Astra, Claude).
 
 The app's numbers in the README come from photo collections. Only photos from your own fields,
