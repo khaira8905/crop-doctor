@@ -13,8 +13,11 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
+    "@fontsource/baloo-2": "^5.3.1",
+    "@fontsource/mukta": "^5.3.1",
     "@supabase/supabase-js": "^2.120.0",
     "lucide-react": "^0.546.0",
+    "motion": "^15.0.1",
     "onnxruntime-web": "^1.31.1",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",

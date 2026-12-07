@@ -1,5 +1,5 @@
 import type { ClassId, CropId } from '../data/catalog'
-import type { Status } from './diagnose'
+import type { Diagnosis, Status } from './diagnose'
 
 export interface HistoryEntry {
   id: string
@@ -9,6 +9,8 @@ export interface HistoryEntry {
   status: Status
   classId: ClassId | null
   confidence: number | null
+  /** Confidence band shown at the time. Missing in checks saved before December 2026. */
+  band?: Diagnosis['confidence']
   thumb: string
 }
 

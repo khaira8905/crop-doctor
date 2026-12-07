@@ -1,53 +1,168 @@
-import { Phone, Sprout } from 'lucide-react'
+import { Check, Phone, Sprout } from 'lucide-react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useState } from 'react'
-import { CROP_EMOJI, KISAN_CALL_CENTRE, PHOTO_CROPS, type CropId } from '../data/catalog'
+import { CROP_EMOJI, KISAN_CALL_CENTRE, PHOTO_CROPS, TRIAL_CROPS, type CropId } from '../data/catalog'
+import { CROP_PHOTO, FIELD_CROPS } from '../data/cropPhotos'
+import { motionTokens, riseItem, springs, staggerList } from '../lib/motion'
 import { useLocale } from '../locales'
-import { Button, Card } from './ui'
+import { Button, Card, LinkButton } from './ui'
+
+/** How long the chosen card shows its tick before the next screen slides in. */
+const PICK_DELAY_MS = 320
 
 export function CropPicker({ onPick, onNutrients }: { onPick: (crop: CropId) => void; onNutrients: () => void }) {
-  const { locale, t } = useLocale()
+  const { t } = useLocale()
+  const reduce = useReducedMotion()
   const [other, setOther] = useState(false)
+  const [picked, setPicked] = useState<CropId | null>(null)
+
+  const pick = (crop: CropId) => {
+    if (picked) return
+    setPicked(crop)
+    window.setTimeout(() => onPick(crop), reduce ? 0 : PICK_DELAY_MS)
+  }
 
   if (other) {
     return (
-      <div className="space-y-4">
+      <motion.div className="space-y-4" initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} transition={springs.gentle}>
         <Card className="space-y-2">
           <p className="text-lg">{t('otherCropNote')}</p>
         </Card>
         <Button onClick={onNutrients}>{t('checkNutrients')}</Button>
-        <a href={`tel:${KISAN_CALL_CENTRE}`} className="flex min-h-14 items-center justify-center gap-3 rounded-2xl border-2 border-leaf-800 bg-white px-5 text-lg font-semibold text-leaf-900">
+        <LinkButton href={`tel:${KISAN_CALL_CENTRE}`}>
           <Phone aria-hidden /> {t('callKcc')}: {KISAN_CALL_CENTRE}
-        </a>
+        </LinkButton>
         <Button tone="quiet" onClick={() => setOther(false)}>{t('back')}</Button>
-      </div>
+      </motion.div>
     )
   }
 
+  const field = PHOTO_CROPS.filter((c) => FIELD_CROPS.includes(c))
+  const garden = PHOTO_CROPS.filter((c) => !FIELD_CROPS.includes(c))
+
   return (
-    <div className="space-y-4">
-      <h2 className="text-2xl font-bold text-leaf-900">{t('pickCrop')}</h2>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {PHOTO_CROPS.map((crop) => (
-          <button
-            key={crop}
-            type="button"
-            onClick={() => onPick(crop)}
-            className="flex min-h-28 flex-col items-center justify-center gap-1 rounded-2xl bg-white p-3 text-center shadow-sm ring-1 ring-black/5 active:bg-leaf-50"
-          >
-            <span className="text-4xl" aria-hidden>{CROP_EMOJI[crop]}</span>
-            <span className="text-base font-semibold leading-tight">{locale.crops[crop]}</span>
-          </button>
+    <div className="space-y-6">
+      <motion.h2
+        initial={reduce ? false : { opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="pt-1 text-[2rem] font-extrabold text-khet-900"
+      >
+        {t('pickCrop')}
+      </motion.h2>
+
+      <CropGroup title={t('fieldCrops')}>
+        {field.map((crop) => (
+          <CropCard key={crop} crop={crop} picked={picked} onPick={pick} large />
         ))}
-        <button
+      </CropGroup>
+
+      <CropGroup title={t('gardenCrops')}>
+        {garden.map((crop) => (
+          <CropCard key={crop} crop={crop} picked={picked} onPick={pick} />
+        ))}
+        <motion.button
+          variants={riseItem}
           type="button"
           onClick={() => setOther(true)}
-          className="flex min-h-28 flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-stone-400 bg-soil-100 p-3 text-center active:bg-soil-50"
+          whileTap={{ scale: motionTokens.scale.press }}
+          className="flex min-h-36 flex-col items-center justify-center gap-1 rounded-[22px] border-2 border-dashed border-mitti-700/40 bg-mitti-50 p-3 text-center"
         >
-          <Sprout size={36} className="text-soil-700" aria-hidden />
-          <span className="text-base font-semibold leading-tight">{t('otherCrop')}</span>
-          <span className="text-xs text-stone-600">{t('otherCropSub')}</span>
-        </button>
-      </div>
+          <Sprout size={34} className="text-mitti-700" aria-hidden />
+          <span className="font-display text-base font-bold leading-tight">{t('otherCrop')}</span>
+          <span className="text-xs text-mitti-700">{t('otherCropSub')}</span>
+        </motion.button>
+      </CropGroup>
     </div>
+  )
+}
+
+function CropGroup({ title, children }: { title: string; children: React.ReactNode }) {
+  const reduce = useReducedMotion()
+  return (
+    <section className="space-y-3">
+      <h3 className="text-lg font-bold text-khet-900/70">{title}</h3>
+      <motion.div
+        className="grid grid-cols-2 gap-3 sm:grid-cols-3"
+        variants={staggerList}
+        initial={reduce ? false : 'hidden'}
+        animate="visible"
+      >
+        {children}
+      </motion.div>
+    </section>
+  )
+}
+
+function CropCard({ crop, picked, onPick, large = false }: {
+  crop: CropId
+  picked: CropId | null
+  onPick: (crop: CropId) => void
+  large?: boolean
+}) {
+  const { locale, t } = useLocale()
+  const photo = CROP_PHOTO[crop]
+  const isPicked = picked === crop
+  const dimmed = picked !== null && !isPicked
+  const trial = TRIAL_CROPS.includes(crop)
+
+  return (
+    <motion.button
+      variants={riseItem}
+      type="button"
+      onClick={() => onPick(crop)}
+      // Every state names every value: a value left out would fall back to the hidden variant (opacity 0).
+      animate={isPicked ? { scale: 1.04, y: -4, opacity: 1 } : dimmed ? { scale: 0.96, y: 0, opacity: 0.45 } : { scale: 1, y: 0, opacity: 1 }}
+      whileHover={picked ? undefined : { y: -3 }}
+      whileTap={{ scale: motionTokens.scale.press }}
+      transition={springs.snappy}
+      className={`group relative overflow-hidden rounded-[22px] text-left ${large ? 'min-h-40' : 'min-h-36'} ${
+        isPicked ? 'ring-4 ring-sarson-400' : 'ring-1 ring-khet-900/10'
+      }`}
+      style={{ background: photo?.tint ?? '#fff' }}
+    >
+      {photo?.kind === 'field' && (
+        <>
+          <img src={photo.src} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
+          <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-khet-950/85 via-khet-950/10 to-transparent" />
+        </>
+      )}
+      {photo?.kind === 'leaf' && (
+        <img
+          src={photo.src}
+          alt=""
+          loading="lazy"
+          className="absolute right-[-6%] top-[2%] h-[72%] w-[72%] rotate-[-8deg] object-contain drop-shadow-[0_10px_12px_rgba(20,36,27,.28)] transition-transform duration-500 group-hover:rotate-[4deg] group-hover:scale-105"
+        />
+      )}
+      {photo?.kind === 'leaf' && (
+        // Fade the leaf into the tile's colour behind the name, so long names stay readable.
+        <span aria-hidden className="absolute inset-x-0 bottom-0 h-1/2" style={{ background: `linear-gradient(to top, ${photo.tint} 45%, ${photo.tint}00)` }} />
+      )}
+      {!photo && <span aria-hidden className="absolute right-3 top-3 text-5xl">{CROP_EMOJI[crop]}</span>}
+
+      <span className={`absolute inset-x-0 bottom-0 p-3 font-display text-lg font-bold leading-tight ${photo?.kind === 'field' ? 'text-white' : 'text-ink'}`}>
+        {locale.crops[crop]}
+        {trial && (
+          <span className={`mt-0.5 block font-sans text-xs font-semibold ${photo?.kind === 'field' ? 'text-sarson-300' : 'text-mitti-700'}`}>
+            {t('trialShort')}
+          </span>
+        )}
+      </span>
+
+      <AnimatePresence>
+        {isPicked && (
+          <motion.span
+            key="tick"
+            initial={{ scale: 0, rotate: -45 }}
+            animate={{ scale: 1, rotate: 0 }}
+            exit={{ scale: 0 }}
+            transition={springs.bouncy}
+            className="absolute left-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-sarson-400 text-khet-950 shadow-lg"
+          >
+            <Check size={22} strokeWidth={3} aria-hidden />
+          </motion.span>
+        )}
+      </AnimatePresence>
+    </motion.button>
   )
 }

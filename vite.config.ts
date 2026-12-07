@@ -64,24 +64,25 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icon.svg'],
+      includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Fasal Saathi · फसल साथी',
         short_name: 'Fasal Saathi',
         description: 'Offline crop disease and nutrient check for farmers, in Hindi and English.',
-        theme_color: '#166534',
-        background_color: '#f7f5ee',
+        theme_color: '#0f3b2c',
+        background_color: '#0f3b2c',
         display: 'standalone',
         start_url: '.',
         icons: [
           { src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+          { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: 'maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {
         // The model and the WebAssembly runtime must be cached for offline use.
-        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,onnx,json,wasm,mjs}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,webmanifest,onnx,json,wasm,mjs}'],
         maximumFileSizeToCacheInBytes: 30 * 1024 * 1024,
         navigateFallback: 'index.html',
         navigateFallbackDenylist: [/^\/api\//],

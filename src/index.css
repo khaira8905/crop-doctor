@@ -1,15 +1,65 @@
 @import "tailwindcss";
 
+/* Fonts ship with the app (offline). Baloo 2 for headings, Mukta for text; both cover Hindi. */
+@import "@fontsource/baloo-2/latin-600.css";
+@import "@fontsource/baloo-2/latin-700.css";
+@import "@fontsource/baloo-2/latin-800.css";
+@import "@fontsource/baloo-2/devanagari-600.css";
+@import "@fontsource/baloo-2/devanagari-700.css";
+@import "@fontsource/baloo-2/devanagari-800.css";
+@import "@fontsource/mukta/latin-400.css";
+@import "@fontsource/mukta/latin-600.css";
+@import "@fontsource/mukta/latin-700.css";
+@import "@fontsource/mukta/devanagari-400.css";
+@import "@fontsource/mukta/devanagari-600.css";
+@import "@fontsource/mukta/devanagari-700.css";
+
+/*
+ * Palette, named after the field:
+ *   khet   #0F3B2C  deep field green: header, main surfaces
+ *   dhaan  #43A047  young paddy: healthy, done
+ *   sarson #F2B321  mustard flower: the main action, readable in sunlight
+ *   mitti  #7A5230  soil: nutrient check
+ *   patta  #F3F7F0  leaf-white page
+ *   mirch  #C2361F  chilli red: urgent
+ * The old leaf-/soil- names map onto it so every screen follows.
+ */
 @theme {
-  --color-leaf-50: #f0fdf4;
-  --color-leaf-100: #dcfce7;
-  --color-leaf-600: #16a34a;
-  --color-leaf-700: #15803d;
-  --color-leaf-800: #166534;
-  --color-leaf-900: #14532d;
-  --color-soil-50: #f7f5ee;
-  --color-soil-100: #efeadb;
-  --color-soil-700: #6b5a3a;
+  --font-display: "Baloo 2", "Mukta", system-ui, sans-serif;
+  --font-sans: "Mukta", "Noto Sans Devanagari", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --color-khet-950: #082519;
+  --color-khet-900: #0f3b2c;
+  --color-khet-800: #164a37;
+  --color-khet-700: #1f5e45;
+  --color-khet-600: #2e7d4f;
+  --color-dhaan-500: #43a047;
+  --color-dhaan-100: #dcefd6;
+  --color-dhaan-50: #eef7ea;
+  --color-sarson-300: #f8d36b;
+  --color-sarson-400: #f2b321;
+  --color-sarson-500: #e09d0b;
+  --color-sarson-50: #fdf6e1;
+  --color-mitti-700: #7a5230;
+  --color-mitti-100: #efe3d3;
+  --color-mitti-50: #f8f1e8;
+  --color-patta: #f3f7f0;
+  --color-mirch-600: #c2361f;
+  --color-ink: #14241b;
+
+  --color-leaf-50: var(--color-dhaan-50);
+  --color-leaf-100: var(--color-dhaan-100);
+  --color-leaf-600: var(--color-dhaan-500);
+  --color-leaf-700: var(--color-khet-600);
+  --color-leaf-800: var(--color-khet-900);
+  --color-leaf-900: var(--color-khet-950);
+  --color-soil-50: var(--color-mitti-50);
+  --color-soil-100: var(--color-mitti-100);
+  --color-soil-700: var(--color-mitti-700);
+
+  --animate-scan: scan 1.8s cubic-bezier(.45,0,.55,1) infinite;
+  --animate-breathe: breathe 2.4s ease-in-out infinite;
+  --animate-sway: sway 5s ease-in-out infinite;
 }
 
 html {
@@ -19,15 +69,50 @@ html {
 
 body {
   margin: 0;
-  background: var(--color-soil-50);
-  color: #1c1917;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", sans-serif;
-  line-height: 1.5;
+  background: var(--color-patta);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  line-height: 1.55;
+  overflow-x: hidden;
+}
+
+h1, h2, h3, .font-display {
+  font-family: var(--font-display);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
 }
 
 button, a, label { -webkit-tap-highlight-color: transparent; }
+button { cursor: pointer; }
 
 :focus-visible {
-  outline: 3px solid var(--color-leaf-600);
-  outline-offset: 2px;
+  outline: 3px solid var(--color-sarson-400);
+  outline-offset: 3px;
+}
+
+/* The scan line moving over the photo while the model looks at it. */
+@keyframes scan {
+  0% { transform: translateY(-10%); opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { transform: translateY(110%); opacity: 0; }
+}
+
+/* A slow pulse around the camera button: the one thing to tap. */
+@keyframes breathe {
+  0%, 100% { transform: scale(1); opacity: .55; }
+  50% { transform: scale(1.08); opacity: 0; }
+}
+
+@keyframes sway {
+  0%, 100% { transform: rotate(-2.5deg); }
+  50% { transform: rotate(2.5deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

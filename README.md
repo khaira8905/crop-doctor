@@ -13,7 +13,7 @@ A phone app for farmers. Take a photo of a sick leaf and it tells you, in **Hind
 
 A second check, **"Yellow or pale leaves?"**, finds nutrient shortages (nitrogen, potassium, magnesium, phosphorus, iron, zinc, sulphur, calcium, boron) through two picture questions, and gives the fertiliser to add to the soil and a quick foliar spray. The pictures come in two shapes, broad leaves and long, narrow leaves (wheat, paddy, sugarcane, maize), where shortages show as stripes along the leaf.
 
-It works **without internet** once opened, and for farmers photos never leave the phone. Results can be read aloud, past checks are kept on the phone, and every screen links to the free Kisan Call Centre (1800-180-1551).
+It works **without internet** once opened, and for farmers photos never leave the phone. Results can be read aloud or shared (WhatsApp, SMS), past checks are kept on the phone and can be opened again, and every screen links to the free Kisan Call Centre (1800-180-1551).
 
 A **field test mode** for the project team (behind a tester code) saves checked photos, with the place and the app's answer, to a database, and collects what the farmer, an expert or dealer, and other AI apps (ChatGPT, Astra, Claude) said about the same plant, so the answers can be compared. See [Field test mode](#field-test-mode).
 
@@ -227,6 +227,15 @@ The splits keep photos of the same leaf together (PlantVillage leaf groups), and
 - **Paddy leaf close-ups** (897 original photos; the 2,900 generated copies in the set are not used): Kaggle *rice-disease-dataset* (anshuhlm257), via [ai-agriculture-circuits-and-systems/rice_leaf_disease_classification](https://github.com/ai-agriculture-circuits-and-systems/rice_leaf_disease_classification), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - **MobileNetV2** weights: ONNX Model Zoo, Apache 2.0.
 - **onnxruntime-web**: MIT.
+
+Pictures in the app itself (`public/hero-paddy-*.webp`, `public/crops/`), all cropped and resized:
+
+- **Paddy field** on the home and language screens, and the paddy tile: two photos from the Kaggle *rice-disease-dataset* above, CC BY 4.0.
+- **Wheat tile**: one field photo from the *Global Wheat Head Dataset* (David et al., 2021), CC BY 4.0, via the Hugging Face copy `yinsights8/global-wheat-detection-hf`. The GPL wdid photos are not used in the app's pictures.
+- **Sugarcane tile**: one photo from Daphal & Koli (above), CC BY 4.0.
+- **Maize tile and the leaf cut-outs** (tomato, potato, pepper, apple, grape, orange, peach, cherry, strawberry, squash): healthy-leaf photos from PlantVillage, CC BY-SA 3.0, with the background removed.
+- **Logo** (`public/icon.svg`, `src/components/Logo.tsx`): drawn for this project.
+- **Fonts**: Baloo 2 and Mukta (SIL Open Font License), bundled through Fontsource so they work offline. **Animation**: [Motion](https://motion.dev), MIT.
 
 ## Limits
 
