@@ -64,7 +64,19 @@ export default function App() {
   const [history, setHistory] = useState<HistoryEntry[]>(() => loadHistory())
   const [modelReady, setModelReady] = useState(false)
   const [fieldSettings, setFieldSettings] = useState<FieldSettings | null>(() => loadFieldSettings())
-  const { offlineReady: [swReady] } = useRegisterSW()
+  // A phone keeps the installed copy until it notices a new one. Look for one each time the app
+  // comes back to the screen and every half hour; the new copy then takes over and the page reloads.
+  const { offlineReady: [swReady] } = useRegisterSW({
+    onRegisteredSW(_url, registration) {
+      if (!registration) return
+      const look = () => {
+        if (navigator.onLine && document.visibilityState === 'visible') void registration.update().catch(() => undefined)
+      }
+      look()
+      window.setInterval(look, 30 * 60 * 1000)
+      document.addEventListener('visibilitychange', look)
+    },
+  })
   const reduce = useReducedMotion()
 
   const locale = getLocale(lang) ?? LOCALES[0]
