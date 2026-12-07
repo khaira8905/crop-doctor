@@ -118,10 +118,36 @@ RICE_LEAF_TO_ID = {
 # fungal disease set (Bangladesh) and Shakeel 2025. See unpack_hf.py for the label mapping.
 PADDY_EXTRA_ROOT = Path(os.environ.get("PADDY_EXTRA_DIR", "data/hf_img"))
 
+# Vegetables and pulses grown in Uttar Pradesh, plus more wheat, paddy, sugarcane and potato photos:
+# open Hugging Face collections unpacked by unpack_more.py (see its SOURCES for each collection,
+# its licence and the label mapping). Classes with too few photos to learn (onion purple blotch,
+# 18 photos) are not in this list.
+MORE_ROOT = Path(os.environ.get("MORE_DIR", "data/more_img"))
+MORE_CLASSES = [
+    "bottlegourd_alternaria", "bottlegourd_angular_leaf_spot", "bottlegourd_anthracnose",
+    "bottlegourd_downy_mildew", "bottlegourd_healthy", "bottlegourd_mosaic",
+    "okra_downy_mildew", "okra_healthy", "okra_leaf_curl", "okra_leaf_spot",
+    "brinjal_healthy", "brinjal_insect", "brinjal_leaf_spot", "brinjal_mosaic", "brinjal_white_mold", "brinjal_wilt",
+    "cauliflower_alternaria", "cauliflower_black_rot", "cauliflower_downy_mildew", "cauliflower_healthy",
+    "cauliflower_insect",
+    "chilli_healthy", "chilli_leaf_curl", "chilli_leaf_spot", "chilli_powdery_mildew",
+    "onion_healthy", "onion_iris_yellow_spot", "onion_leaf_blight",
+    "squash_bacterial_leaf_spot", "squash_downy_mildew", "squash_healthy", "squash_mosaic",
+    "luffa_alternaria", "luffa_angular_leaf_spot", "luffa_healthy", "luffa_insect", "luffa_mosaic",
+    "radish_alternaria", "radish_downy_mildew", "radish_flea_beetle", "radish_healthy", "radish_mosaic",
+    "blackgram_healthy", "blackgram_leaf_crinkle", "blackgram_leaf_spot", "blackgram_powdery_mildew",
+    "blackgram_yellow_mosaic",
+]
+# Not used: the cucumber collection (unpack_more.py "cucumber") is 960 photos per class, mostly
+# augmented copies of about 1280 originals that cannot be told apart, so copies would land in both
+# training and test.
+# Not used: the lentil collection (unpack_more.py "lentil") holds only 224x224 augmented copies with
+# stretched, streaky edges, taken from a distance; a model would learn the streaks.
+
 # The first model had only the 38 PlantVillage classes; cached features from then use this order.
 LEGACY_CLASSES = sorted(PV_TO_ID.values())
 CLASSES = sorted(set(PV_TO_ID.values()) | set(WHEAT_TO_ID.values()) | set(SUGARCANE_TO_ID.values())
-                 | set(RICE_LEAF_TO_ID.values()))
+                 | set(RICE_LEAF_TO_ID.values()) | set(MORE_CLASSES))
 INDEX = {c: i for i, c in enumerate(CLASSES)}
 IMG_EXT = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
 
@@ -191,6 +217,23 @@ def paddy_extra() -> tuple[list[str], list[str], list[str], list[str]]:
 def sugarcane_extra() -> tuple[list[str], list[str], list[str], list[str]]:
     """The extra sugarcane photos (Shikalgar 2024, Thite 2023): rust, healthy and yellow leaf only."""
     return _hf_extra("sugarcane_")
+
+
+def more(crop: str) -> tuple[list[str], list[str], list[str], list[str]]:
+    """Photos unpacked by unpack_more.py for one crop (class ids starting with `crop`_), as
+    (paths, class ids, groups, sources). Classes not in CLASSES are left out."""
+    import csv
+
+    paths, ys, groups, sources = [], [], [], []
+    with open(MORE_ROOT / "index.csv") as fh:
+        for r in csv.DictReader(fh):
+            if r["class_id"].split("_")[0] != crop or r["class_id"] not in INDEX:
+                continue
+            paths.append(str(MORE_ROOT / Path(r["path"]).relative_to("data/more_img")))
+            ys.append(r["class_id"])
+            groups.append(r["group"])
+            sources.append(r["source"])
+    return paths, ys, groups, sources
 
 
 def rice_leaf() -> tuple[list[str], list[int], list[str]]:
