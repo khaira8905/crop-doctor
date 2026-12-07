@@ -13,6 +13,9 @@ const WHEAT = process.env.WHEAT_DIR || 'ml/data/wdid'
 const SUGARCANE = process.env.SUGARCANE_DIR || 'ml/data/sugarcane'
 const OUT = process.argv[2] || '.'
 const nth = (dir, i) => `${dir}/${fs.readdirSync(dir).filter((f) => !f.startsWith('aug_')).sort()[i]}`
+// A tester name of its own, so a run against a server that already holds samples only looks at
+// its own (and they are easy to delete afterwards: tester like 'Test tester%').
+const TESTER = `Test tester ${Date.now().toString(36)}`
 
 let failed = 0
 function check(ok, what) {
@@ -35,6 +38,7 @@ async function checkLeaf(page, crop, file) {
   const errors = []
   page.on('pageerror', (e) => errors.push(String(e)))
   const api = (path) => page.evaluate(async ([p, code]) => (await fetch(p, { headers: { 'x-field-code': code } })).json(), [path, CODE])
+  const mine = async () => (await api('/api/samples')).samples.filter((s) => s.tester === TESTER)
 
   await page.goto(BASE)
   await page.getByRole('button', { name: 'English' }).click()
@@ -43,13 +47,14 @@ async function checkLeaf(page, crop, file) {
   // Set up with a wrong code, then the right one.
   await page.getByRole('button', { name: /Field test/ }).click()
   await page.getByLabel('Tester code').fill('wrong-code')
-  await page.getByLabel('Your name').fill('Test tester')
+  await page.getByLabel('Your name').fill(TESTER)
   await page.getByRole('button', { name: 'Start' }).click()
   check(await page.getByText('Wrong tester code.').waitFor({ timeout: 10000 }).then(() => true, () => false), 'wrong tester code is refused')
   await page.getByLabel('Tester code').fill(CODE)
   await page.screenshot({ path: `${OUT}/field-01-setup.png` })
   await page.getByRole('button', { name: 'Start' }).click()
-  await page.getByText(/No samples yet/).waitFor({ timeout: 10000 })
+  await page.getByRole('button', { name: 'Leave field test mode' }).waitFor({ timeout: 15000 })
+  const fresh = (await api('/api/samples')).samples.length === 0 // an empty server: the table can be checked exactly
   check(true, 'right tester code opens the field test page')
 
   // Check a wheat leaf and save it as a sample.
@@ -63,8 +68,8 @@ async function checkLeaf(page, crop, file) {
   await page.getByRole('button', { name: 'Save sample' }).click()
   await page.getByText('Saved and sent.').waitFor({ timeout: 20000 })
   check(true, `wheat sample saved and sent (app said: ${appSaid})`)
-  let { samples } = await api('/api/samples')
-  check(samples.length === 1 && samples[0].crop === 'wheat' && samples[0].place === 'Test village, field 1' && samples[0].photo_url?.startsWith('data:image/jpeg'),
+  let samples = await mine()
+  check(samples.length === 1 && samples[0].crop === 'wheat' && samples[0].place === 'Test village, field 1' && /^(data:image\/jpeg|https:)/.test(samples[0].photo_url ?? ''),
     'server has the sample with its place and photo')
 
   // Add opinions and the confirmed answer.
@@ -79,11 +84,12 @@ async function checkLeaf(page, crop, file) {
   await page.getByRole('button', { name: 'Copy question for AI apps' }).click()
   const question = await page.evaluate(() => navigator.clipboard.readText())
   check(question.includes('wheat_rust') && question.includes('not_sure') && !question.includes('rice_blast'), 'question for AI apps lists only the wheat answers')
-  check(await page.getByRole('button', { name: 'Ask Claude now' }).count() === 0, '"Ask Claude now" is hidden when the server has no Claude key')
+  const claudeOn = (await api('/api/health')).claude
+  check((await page.getByRole('button', { name: 'Ask Claude now' }).count() > 0) === claudeOn, `"Ask Claude now" is ${claudeOn ? 'shown' : 'hidden'} as the server allows`)
   await page.screenshot({ path: `${OUT}/field-03-opinions.png`, fullPage: true })
   await page.getByRole('button', { name: 'Save changes' }).click()
   await page.getByText('Saved.', { exact: true }).waitFor({ timeout: 10000 })
-  ;({ samples } = await api('/api/samples'))
+  samples = await mine()
   const o = samples[0].opinions
   check(o.farmer?.class === 'wheat_rust' && o.farmer.text.includes('"rust"') && o.chatgpt?.class === 'wheat_powdery_mildew' && samples[0].confirmed_class === 'wheat_rust',
     'opinions and confirmed answer are stored')
@@ -91,7 +97,8 @@ async function checkLeaf(page, crop, file) {
   // The comparison table.
   await page.getByRole('button', { name: 'Back', exact: true }).last().click()
   const table = await page.locator('table').innerText()
-  check(/Farmer\s+1 of 1 right\s+100%/.test(table) && /ChatGPT\s+0 of 1 right\s+0%/.test(table), 'agreement table counts farmer and ChatGPT')
+  check(fresh ? /Farmer\s+1 of 1 right\s+100%/.test(table) && /ChatGPT\s+0 of 1 right\s+0%/.test(table) : /Farmer/.test(table),
+    `agreement table counts farmer and ChatGPT${fresh ? '' : ' (server had samples already: only checked that it shows)'}`)
   console.log('      ' + table.replace(/\s*\n\s*/g, ' | '))
   await page.screenshot({ path: `${OUT}/field-04-dashboard.png`, fullPage: true })
 
@@ -108,20 +115,21 @@ async function checkLeaf(page, crop, file) {
   await context.setOffline(false)
   await page.getByRole('button', { name: 'Send now' }).click()
   await page.getByText('1 waiting to send').waitFor({ state: 'detached', timeout: 20000 })
-  ;({ samples } = await api('/api/samples'))
+  samples = await mine()
   check(samples.length === 2 && samples.some((s) => s.crop === 'sugarcane'), 'waiting sample was sent once back online')
 
   // Spreadsheet download.
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'CSV' }).click()])
   const csv = fs.readFileSync(await download.path(), 'utf8').replace(/^﻿/, '')
   const rows = csv.trim().split('\r\n')
-  check(rows.length === 3 && rows[0].startsWith('id,checked_at') && csv.includes('"wheat_rust: Orange powder on leaves, says ""rust"""'), 'CSV has a header, 2 samples and quoted opinions')
+  check(rows[0].startsWith('id,checked_at') && rows.filter((r) => r.includes(TESTER)).length === 2 && csv.includes('"wheat_rust: Orange powder on leaves, says ""rust"""'),
+    'CSV has a header, both samples and quoted opinions')
 
   // Hindi.
   await page.evaluate(() => localStorage.setItem('crop-doctor:lang', 'hi'))
   await page.reload()
   await page.getByRole('button', { name: /फ़ील्ड टेस्ट/ }).click()
-  check(await page.getByText('टेस्टर: Test tester').waitFor({ timeout: 10000 }).then(() => true, () => false), 'field page works in Hindi')
+  check(await page.getByText(`टेस्टर: ${TESTER}`).waitFor({ timeout: 10000 }).then(() => true, () => false), 'field page works in Hindi')
   await page.screenshot({ path: `${OUT}/field-05-hindi.png`, fullPage: true })
 
   // Leave field test mode.

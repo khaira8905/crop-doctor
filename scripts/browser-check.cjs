@@ -1,5 +1,5 @@
 // Full-flow browser check of the built app: npm run build && npx vite preview --port 4173, then
-// node scripts/browser-check.cjs [screenshot-dir]
+// node scripts/browser-check.cjs [screenshot-dir]   (or BASE_URL=https://... for a deployment)
 // Needs Playwright with Chromium and the photo folders under ml/data (or PLANTDOC_DIR, WHEAT_DIR,
 // SUGARCANE_DIR, RICE_LEAF_DIR). Checks English, Hindi, the nutrient check and offline use.
 // It checks that the whole flow works; it is not an accuracy test (see ml/eval_app.py for that).
@@ -10,6 +10,7 @@ const WHEAT = process.env.WHEAT_DIR || 'ml/data/wdid'
 const SUGARCANE = process.env.SUGARCANE_DIR || 'ml/data/sugarcane'
 const RICE = (process.env.RICE_LEAF_DIR || 'ml/data/rice_leaf') + '/rice_leaves'
 const OUT = process.argv[2] || '.'
+const BASE = process.env.BASE_URL || 'http://localhost:4173'
 /** The i-th photo (sorted by name) in a folder, skipping generated "aug_" copies. */
 const nth = (dir, i) => `${dir}/${fs.readdirSync(dir).filter((f) => !f.startsWith('aug_')).sort()[i]}`
 const pick = (dir, i) => nth(`${PD}/${dir}`, i)
@@ -49,7 +50,7 @@ async function runCheck(page, crop, file) {
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })
   page.on('pageerror', (e) => errors.push(String(e)))
 
-  await page.goto('http://localhost:4173/')
+  await page.goto(BASE)
   await page.screenshot({ path: `${OUT}/01-language.png` })
   await page.getByRole('button', { name: 'English' }).click()
   await page.getByText('Ready to work without internet').waitFor({ timeout: 60000 })
@@ -74,7 +75,7 @@ async function runCheck(page, crop, file) {
   }
 
   // Nutrient check (current language), with long, narrow leaves (wheat, paddy, sugarcane)
-  await page.goto('http://localhost:4173/')
+  await page.goto(BASE)
   await page.locator('main button').nth(1).click()
   await page.getByRole('button', { name: /Long, narrow leaf|लंबी, पतली पत्ती/ }).click()
   await page.screenshot({ path: `${OUT}/05-nutrient-where-narrow.png`, fullPage: true })
