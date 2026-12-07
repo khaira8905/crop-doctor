@@ -60,6 +60,9 @@
   --animate-scan: scan 1.8s cubic-bezier(.45,0,.55,1) infinite;
   --animate-breathe: breathe 2.4s ease-in-out infinite;
   --animate-sway: sway 5s ease-in-out infinite;
+  --animate-drift: drift 60s ease-in-out infinite alternate;
+  --animate-pollen: pollen 10s linear infinite;
+  --animate-marquee: marquee 45s linear infinite;
 }
 
 html {
@@ -107,6 +110,32 @@ button { cursor: pointer; }
 @keyframes sway {
   0%, 100% { transform: rotate(-2.5deg); }
   50% { transform: rotate(2.5deg); }
+}
+
+/* The contour map drifts like a slow cloud shadow over the fields. */
+@keyframes drift {
+  from { transform: translate(0, 0) scale(1); }
+  to { transform: translate(-60px, 30px) scale(1.06); }
+}
+
+/* Pollen rising through the hero. */
+@keyframes pollen {
+  0% { transform: translate(0, 0); opacity: 0; }
+  15% { opacity: .9; }
+  100% { transform: translate(30px, -420px); opacity: 0; }
+}
+
+/* The strip of crops scrolls sideways forever; the list is drawn twice so it joins up. */
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+/* Outlined display text, for the large name behind the hero. */
+.text-outline {
+  color: transparent;
+  /* The stroke colour comes from --stroke, since the text colour itself is transparent. */
+  -webkit-text-stroke: 1.5px var(--stroke, rgb(255 255 255 / .3));
 }
 
 @media (prefers-reduced-motion: reduce) {
