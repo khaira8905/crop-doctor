@@ -6,9 +6,12 @@ These steps need your accounts, your keys or your judgement.
 Steps 1 and 2 can be handed to **Claude Cowork**, which does them in your browser: paste the
 prompt in [`COWORK_PROMPT.md`](COWORK_PROMPT.md).
 
-Steps 1 and 2 are done: the app is live at https://crop-doctor-rose.vercel.app and passed every
-live test. The last account steps (the `fasal-saathi` address, deleting two test photos, the
-optional Anthropic key) are in [`COWORK_FINISH_PROMPT.md`](COWORK_FINISH_PROMPT.md).
+All the account steps are done (December 2026). The app is live at
+**https://fasal-saathi-app.vercel.app** (Vercel project `fasal-saathi`; `fasal-saathi.vercel.app`
+belongs to another team). The first address, https://crop-doctor-rose.vercel.app, still works.
+Both passed every live test. The prompts used are [`COWORK_PROMPT.md`](COWORK_PROMPT.md) and
+[`COWORK_FINISH_PROMPT.md`](COWORK_FINISH_PROMPT.md). "Ask Claude now" is off: add
+`ANTHROPIC_API_KEY` (step 2) if you want it.
 
 ## 1. Create the GitHub repository (2 minutes) — needed before deployment
 

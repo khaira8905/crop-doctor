@@ -1,5 +1,7 @@
 # Fasal Saathi · फसल साथी
 
+**Live app: https://fasal-saathi-app.vercel.app** (the first address, https://crop-doctor-rose.vercel.app, also still works).
+
 *Fasal Saathi* means "crop companion". (Until December 2026 it was called Crop Doctor; the repository, the Supabase project and the storage keys on phones keep the name `crop-doctor`.)
 
 A phone app for farmers. Take a photo of a sick leaf and it tells you, in **Hindi or English**:
