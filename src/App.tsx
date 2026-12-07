@@ -76,6 +76,8 @@ function fromHistory(e: HistoryEntry): Diagnosis {
     confidence: e.band ?? 'medium',
     similarity: 0,
     cropMass: 0,
+    pickedCrop: e.pickedCrop,
+    looksLike: e.looksLike,
   }
 }
 
@@ -159,18 +161,20 @@ export default function App() {
       // enough to read, so the answer does not seem to appear from nowhere.
       const [raw] = await Promise.all([analyse(file), new Promise((r) => setTimeout(r, reduce ? 0 : MIN_SCAN_MS))])
       setModelReady(true)
-      const diagnosis = diagnose(raw.probs, raw.similarity, crop, raw.meta, raw.contrast)
+      const diagnosis = diagnose(raw.probs, raw.similarity, crop, raw.meta, raw.contrast, raw.check)
       const modelVersion = raw.meta.version ?? raw.meta.config ?? 'unknown'
       setScreen({ name: 'result', crop, diagnosis, photoUrl, photo: file, modelVersion })
       const thumb = await thumbnail(file).catch(() => '')
       setHistory(addHistory({
         id: crypto.randomUUID?.() ?? String(Date.now()),
         at: new Date().toISOString(),
-        crop,
+        crop: diagnosis.crop,
         status: diagnosis.status,
         classId: diagnosis.top?.id ?? null,
         confidence: diagnosis.top?.p ?? null,
         band: diagnosis.confidence,
+        pickedCrop: diagnosis.pickedCrop,
+        looksLike: diagnosis.looksLike,
         thumb,
       }))
     } catch (err) {

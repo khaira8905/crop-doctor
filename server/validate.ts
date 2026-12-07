@@ -6,7 +6,7 @@ import { OPINION_SOURCES, type FieldSample, type Opinions } from '../src/lib/fie
 export type Result<T> = { ok: true; value: T } | { ok: false; error: string }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const STATUSES = ['disease', 'healthy', 'unsure', 'not_this_crop', 'not_detected']
+const STATUSES = ['disease', 'healthy', 'unsure', 'not_this_crop', 'not_detected', 'not_a_crop']
 export const MAX_PHOTO_BYTES = 5 * 1024 * 1024
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)

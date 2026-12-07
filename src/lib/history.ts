@@ -11,6 +11,10 @@ export interface HistoryEntry {
   confidence: number | null
   /** Confidence band shown at the time. Missing in checks saved before December 2026. */
   band?: Diagnosis['confidence']
+  /** The crop the farmer picked, when the photo looked like another crop (`crop`). */
+  pickedCrop?: CropId
+  /** For not_a_crop: what the photo seemed to show. */
+  looksLike?: string
   thumb: string
 }
 

@@ -1,4 +1,4 @@
-import { AlertTriangle, Bug, Calculator, CircleHelp, HeartPulse, Phone, Share2, ShieldAlert, Sprout, Volume2, VolumeX } from 'lucide-react'
+import { AlertTriangle, Bug, Calculator, CircleHelp, HeartPulse, ImageOff, Phone, Repeat, Share2, ShieldAlert, Sprout, Volume2, VolumeX } from 'lucide-react'
 import { animate, AnimatePresence, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { DISEASES, KISAN_CALL_CENTRE, TRIAL_CROPS, type ClassId, type Spray } from '../data/catalog'
@@ -7,6 +7,7 @@ import { sprayLines } from '../lib/format'
 import { motionTokens, riseItem, springs, staggerList } from '../lib/motion'
 import { canSpeak, speak, stopSpeaking } from '../lib/speech'
 import { useLocale, type Locale } from '../locales'
+import type { UiKey } from '../locales/types'
 import { SprayCard } from './SprayCard'
 import { Bullets, Button, Card, LinkButton, Pill, Section } from './ui'
 
@@ -31,6 +32,23 @@ const MOOD = {
   unsure: { ring: '#E09D0B', track: 'rgba(224,157,11,.18)', wash: 'from-khet-950/0 to-khet-950/60' },
 }
 
+/** What a photo that is not of a crop seems to show, as words ("a vehicle"), if the model could tell. */
+function thingText(d: Diagnosis, locale: Locale): string | null {
+  const key = `look_${d.looksLike}`
+  return d.looksLike && key in locale.ui ? locale.ui[key as UiKey] : null
+}
+
+/** The "not a crop photo" message: what it looks like, then what to do. */
+function notCropLines(d: Diagnosis, locale: Locale, pickedCrop: string): string[] {
+  const t = locale.ui
+  const thing = thingText(d, locale)
+  const plantLike = d.looksLike === 'plant' || d.looksLike === 'produce'
+  const lines = []
+  if (thing) lines.push((plantLike ? t.notCropPlantLike : t.notCropLooksLike).replace('{thing}', thing))
+  lines.push(t.notCropAsk.replace('{crop}', pickedCrop))
+  return lines
+}
+
 function confidenceKey(d: Diagnosis) {
   return d.confidence === 'high' ? 'confidenceHigh' : d.confidence === 'medium' ? 'confidenceMedium' : 'confidenceLow'
 }
@@ -38,15 +56,23 @@ function confidenceKey(d: Diagnosis) {
 /** Everything a farmer needs to hear, as one plain text for read-aloud. */
 function speechText(d: Diagnosis, locale: Locale): string {
   const t = locale.ui
-  if (!d.top || d.status === 'unsure' || d.status === 'not_this_crop') return `${t.unsureTitle}. ${t.unsureBody}`
+  if (d.status === 'not_a_crop') return [`${t.notCropTitle}.`, ...notCropLines(d, locale, locale.crops[d.crop])].join(' ')
+  const unsureContact = t.unsureContact.replace('{phone}', KISAN_CALL_CENTRE)
+  if (!d.top || d.status === 'unsure' || d.status === 'not_this_crop') return `${t.unsureTitle}. ${t.unsureBody} ${unsureContact}`
+  const other = d.pickedCrop ? `${otherCropTitle(d, locale)}. ` : ''
   const text = locale.diseases[d.top.id]
-  if (d.status === 'healthy') return `${t.healthyTitle}. ${t.healthyBody} ${t.healthyHint}`
-  if (d.status === 'not_detected') return t.notDetectedTitle.replace('{disease}', text.name)
+  if (d.status === 'healthy') return `${other}${t.healthyTitle}. ${t.healthyBody} ${t.healthyHint}`
+  if (d.status === 'not_detected') return other + t.notDetectedTitle.replace('{disease}', text.name)
   const sprays = DISEASES[d.top.id].sprays.map((s) => {
     const l = sprayLines(s, locale)
     return `${l.product}: ${l.perLitre}.`
   })
-  return [text.name + '.', text.cause, t.whatToDo + ':', ...text.actions, ...sprays].join(' ')
+  return [other + text.name + '.', text.cause, t.whatToDo + ':', ...text.actions, ...sprays].join(' ')
+}
+
+function otherCropTitle(d: Diagnosis, locale: Locale): string {
+  if (!d.pickedCrop) return ''
+  return locale.ui.otherCropTitle.replace('{seen}', locale.crops[d.crop]).replace('{picked}', locale.crops[d.pickedCrop])
 }
 
 /** A short message to send to a dealer, the KVK or family over WhatsApp. */
@@ -54,7 +80,10 @@ function shareText(d: Diagnosis, locale: Locale): string {
   const t = locale.ui
   const crop = locale.crops[d.crop]
   const lines = [`${t.shareHeader}: ${crop}`]
-  if (d.top && (d.status === 'disease' || d.status === 'healthy')) {
+  if (d.pickedCrop) lines.push(otherCropTitle(d, locale))
+  if (d.status === 'not_a_crop') {
+    lines.push(t.notCropTitle)
+  } else if (d.top && (d.status === 'disease' || d.status === 'healthy')) {
     const name = d.status === 'healthy' ? t.healthyTitle : locale.diseases[d.top.id].name
     lines.push(`${name} (${t[confidenceKey(d)]}, ${Math.round(d.top.p * 100)}%)`)
     if (d.status === 'disease') {
@@ -133,6 +162,18 @@ export function ResultView({ diagnosis, photoUrl, onRetake, onNutrients, onHome,
         <Headline d={d} />
       </motion.div>
 
+      {d.pickedCrop && (
+        <motion.div variants={riseItem}>
+          <Card className="space-y-3 bg-sarson-50 ring-1 ring-sarson-400/50">
+            <p className="flex gap-2 text-lg font-bold leading-snug text-ink">
+              <Repeat className="mt-1 shrink-0 text-sarson-500" size={20} aria-hidden /> {otherCropTitle(d, locale)}
+            </p>
+            <p>{t('otherCropBody', { seen: locale.crops[d.crop], picked: locale.crops[d.pickedCrop] })}</p>
+            <Button tone="secondary" onClick={onRetake}>{t('otherCropRetake', { picked: locale.crops[d.pickedCrop] })}</Button>
+          </Card>
+        </motion.div>
+      )}
+
       {TRIAL_CROPS.includes(d.crop) && (
         <motion.p variants={riseItem} className="flex gap-2 rounded-2xl bg-sarson-50 p-3 text-ink ring-1 ring-sarson-400/50">
           <AlertTriangle className="mt-0.5 shrink-0 text-sarson-500" size={20} aria-hidden /> {t('trialCrop', { crop: locale.crops[d.crop] })}
@@ -176,11 +217,21 @@ export function ResultView({ diagnosis, photoUrl, onRetake, onNutrients, onHome,
         </motion.div>
       )}
 
+      {d.status === 'not_a_crop' && (
+        <motion.div variants={riseItem}>
+          <Card className="space-y-3">
+            {notCropLines(d, locale, locale.crops[d.crop]).map((line) => <p key={line}>{line}</p>)}
+            <Bullets items={locale.photoTips} />
+          </Card>
+        </motion.div>
+      )}
+
       {(d.status === 'unsure' || d.status === 'not_this_crop') && (
         <motion.div variants={riseItem}>
           <Card className="space-y-3">
             <p>{d.status === 'not_this_crop' ? t('notThisCrop', { crop: locale.crops[d.crop] }) : t('unsureBody')}</p>
             <Bullets items={locale.photoTips} />
+            <p className="rounded-2xl bg-khet-900/5 p-3 font-semibold">{t('unsureContact', { phone: KISAN_CALL_CENTRE })}</p>
           </Card>
         </motion.div>
       )}
@@ -222,7 +273,7 @@ export function ResultView({ diagnosis, photoUrl, onRetake, onNutrients, onHome,
 
       <motion.div variants={riseItem} className="grid gap-3 pt-2">
         <Button tone="action" onClick={onRetake}>{t('retake')}</Button>
-        {d.status !== 'healthy' && <Button tone="secondary" onClick={onNutrients}>{t('checkNutrients')}</Button>}
+        {d.status !== 'healthy' && d.status !== 'not_a_crop' && <Button tone="secondary" onClick={onNutrients}>{t('checkNutrients')}</Button>}
         <LinkButton href={`tel:${KISAN_CALL_CENTRE}`}>
           <Phone aria-hidden /> {t('callKcc')}: {KISAN_CALL_CENTRE}
         </LinkButton>
@@ -238,7 +289,7 @@ export function ResultView({ diagnosis, photoUrl, onRetake, onNutrients, onHome,
 function ConfidenceRing({ d, mood }: { d: Diagnosis; mood: Mood }) {
   const { t } = useLocale()
   const reduce = useReducedMotion()
-  const target = d.status === 'unsure' || d.status === 'not_this_crop' || !d.top ? 0 : Math.round(d.top.p * 100)
+  const target = d.status === 'unsure' || d.status === 'not_this_crop' || d.status === 'not_a_crop' || !d.top ? 0 : Math.round(d.top.p * 100)
   const value = useMotionValue(reduce ? target : 0)
   const shown = useTransform(value, (v) => `${Math.round(v)}%`)
   const R = 34
@@ -252,7 +303,9 @@ function ConfidenceRing({ d, mood }: { d: Diagnosis; mood: Mood }) {
   if (target === 0) {
     return (
       <span className="flex h-[88px] w-[88px] items-center justify-center rounded-full bg-white/95 shadow-lg">
-        <CircleHelp size={40} className="text-sarson-500" aria-hidden />
+        {d.status === 'not_a_crop'
+          ? <ImageOff size={38} className="text-mirch-600" aria-hidden />
+          : <CircleHelp size={40} className="text-sarson-500" aria-hidden />}
       </span>
     )
   }
@@ -278,6 +331,13 @@ function Headline({ d }: { d: Diagnosis }) {
       {t(confidenceKey(d))}, {t('percentSure', { percent })}
     </span>
   )
+  if (d.status === 'not_a_crop') {
+    return (
+      <h2 className="flex items-center gap-2 text-[2rem] font-extrabold leading-tight text-ink">
+        <ImageOff className="shrink-0 text-mirch-600" aria-hidden /> {t('notCropTitle')}
+      </h2>
+    )
+  }
   if (d.status === 'unsure' || d.status === 'not_this_crop' || !d.top) {
     return (
       <h2 className="flex items-center gap-2 text-[2rem] font-extrabold text-ink">

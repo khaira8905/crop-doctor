@@ -28,6 +28,7 @@ function answerLabel(a: Answer | '' | null | undefined, locale: L, t: T): string
 
 function appSaid(s: FieldSample, locale: L, t: T): string {
   if (s.app_status === 'not_detected' && s.app_class) return t('notDetectedTitle', { disease: locale.diseases[s.app_class].name })
+  if (s.app_status === 'not_a_crop') return t('notCropTitle')
   const a = appAnswer(s)
   if (!a) return t('unsureTitle')
   const pct = s.app_confidence != null ? ` · ${Math.round(s.app_confidence * 100)}%` : ''

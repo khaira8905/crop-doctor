@@ -4,7 +4,7 @@
  * by the service worker, so this works offline after the first visit.
  */
 import type { InferenceSession, Tensor } from 'onnxruntime-web'
-import type { ModelMeta } from './diagnose'
+import type { ModelMeta, PhotoCheck } from './diagnose'
 
 const BASE = import.meta.env.BASE_URL
 const MODEL_URL = `${BASE}model/crop-disease.onnx`
@@ -112,6 +112,8 @@ export interface RawResult {
   similarity: number
   /** Contrast of the photo (0–1), see photoBatch. */
   contrast: number
+  /** Is it a crop leaf at all, and what else it looks like (models with a photo check only). */
+  check?: PhotoCheck
   meta: ModelMeta
 }
 
@@ -123,6 +125,12 @@ export function averageViews(probs: Float32Array, sims: Float32Array, classes: n
   let similarity = 0
   for (let v = 0; v < views; v++) similarity += sims[v] / views
   return { probs: avg, similarity }
+}
+
+function mean(xs: Float32Array): number {
+  let sum = 0
+  for (const x of xs) sum += x
+  return sum / xs.length
 }
 
 export async function analyse(photo: Blob): Promise<RawResult> {
@@ -137,7 +145,16 @@ export async function analyse(photo: Blob): Promise<RawResult> {
       out[meta.outputs.similarity].data as Float32Array,
       meta.classes.length,
     )
-    return { probs, similarity, contrast, meta }
+    const { leaf, objects } = meta.outputs
+    let check: PhotoCheck | undefined
+    if (leaf && out[leaf]) {
+      const groups = meta.objectGroups?.length ?? 0
+      check = {
+        leaf: mean(out[leaf].data as Float32Array),
+        objects: objects && out[objects] && groups ? averageViews(out[objects].data as Float32Array, new Float32Array(2), groups).probs : undefined,
+      }
+    }
+    return { probs, similarity, contrast, check, meta }
   } finally {
     bitmap.close()
   }

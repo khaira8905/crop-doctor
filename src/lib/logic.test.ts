@@ -60,8 +60,49 @@ describe('diagnose', () => {
   })
 
   it('says it may be another crop when almost no weight is on the chosen crop', () => {
-    const d = diagnose(probsFor({ grape_black_rot: 0.999 }), sim, 'tomato', M)
+    const d = diagnose(probsFor({ grape_black_rot: 0.999 }), sim, 'tomato', { ...M, otherCropMin: undefined })
     expect(d.status).toBe('not_this_crop')
+  })
+
+  // The photo check, with fixed thresholds so the tests do not depend on the trained model.
+  const P: ModelMeta = {
+    ...M, photoCheckFloor: 0, otherCropMin: 0.6,
+    objectGroups: ['insect', 'scene', 'plant', 'produce', 'animal', 'person', 'vehicle', 'food', 'machine', 'building', 'furniture', 'object'],
+    plantGroups: ['plant', 'produce', 'insect'],
+  }
+  const objects = (group: string, share: number) => P.objectGroups!.map((g) => (g === group ? share : (1 - share) / 11))
+
+  it('answers for another crop when the photo clearly shows it', () => {
+    const d = diagnose(probsFor({ brinjal_mosaic: 0.9 }), sim, 'tomato', P, 1, { leaf: 2 })
+    expect(d.status).toBe('disease')
+    expect(d.crop).toBe('brinjal')
+    expect(d.pickedCrop).toBe('tomato')
+    expect(d.top?.id).toBe('brinjal_mosaic')
+    expect(d.confidence).not.toBe('high') // a guess about the crop too
+  })
+
+  it('says "not this crop" when no other crop is clear either', () => {
+    const d = diagnose(probsFor({ brinjal_mosaic: 0.3, okra_leaf_curl: 0.3, grape_esca: 0.3 }), sim, 'tomato', P, 1, { leaf: 2 })
+    expect(d.status).toBe('not_this_crop')
+    expect(d.pickedCrop).toBeUndefined()
+  })
+
+  it('says a photo of a car is not a crop photo, and what it looks like', () => {
+    const d = diagnose(probsFor({ tomato_late_blight: 0.9 }), sim, 'tomato', P, 1, { leaf: -3, objects: objects('vehicle', 0.8) })
+    expect(d.status).toBe('not_a_crop')
+    expect(d.looksLike).toBe('vehicle')
+    expect(d.top).toBeNull()
+  })
+
+  it('does not name the thing when it is unclear', () => {
+    const d = diagnose(probsFor({}), sim, 'tomato', P, 1, { leaf: -3, objects: objects('vehicle', 0.1) })
+    expect(d.status).toBe('not_a_crop')
+    expect(d.looksLike).toBeUndefined()
+  })
+
+  it('works as before with older models that have no photo check', () => {
+    const d = diagnose(probsFor({ tomato_late_blight: 0.9 }), sim, 'tomato', { ...M, photoCheckFloor: undefined }, 1, { leaf: -3 })
+    expect(d.status).toBe('disease')
   })
 
   it('handles single-disease crops (orange) without inventing a disease', () => {

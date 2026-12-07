@@ -82,6 +82,9 @@ export function sampleFromCheck(d: Diagnosis, extra: {
   modelVersion: string
   at?: Date
 }): FieldSample {
+  // An answer for another crop than the one picked counts as "not this crop" for the picked crop:
+  // the field test measures the check for the crop the tester says it is.
+  if (d.pickedCrop) d = { ...d, crop: d.pickedCrop, status: 'not_this_crop', top: null, alternatives: [], pickedCrop: undefined }
   return {
     id: extra.id,
     checked_at: (extra.at ?? new Date()).toISOString(),

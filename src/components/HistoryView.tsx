@@ -27,7 +27,7 @@ export function HistoryView({ entries, onClear, onOpen }: {
       <motion.ul className="space-y-3" variants={staggerList} initial={reduce ? false : 'hidden'} animate="visible">
         {entries.map((e) => {
           const named = e.classId && (e.status === 'disease' || e.status === 'healthy')
-          const title = named && e.classId ? locale.diseases[e.classId].name : t('unsureTitle')
+          const title = named && e.classId ? locale.diseases[e.classId].name : e.status === 'not_a_crop' ? t('notCropTitle') : t('unsureTitle')
           const dot = e.status === 'healthy' ? 'bg-dhaan-500' : e.status === 'disease' ? 'bg-mirch-600' : 'bg-sarson-400'
           return (
             <motion.li key={e.id} variants={riseItem}>
