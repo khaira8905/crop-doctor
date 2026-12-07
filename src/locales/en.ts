@@ -1,4 +1,5 @@
 import type { Locale } from './types'
+import { vegDiseasesEn } from './veg.en'
 
 export const ui = {
   appName: 'Fasal Saathi',
@@ -36,6 +37,18 @@ export const ui = {
   notDetectedBody: 'For this crop the photo check only looks for {disease}. For other problems, ask your agriculture officer.',
   limitedCrop: 'For this crop, the photo check looks for {disease} only.',
   retake: 'Take another photo',
+  notCropTitle: 'This is not a photo of a crop leaf',
+  notCropLooksLike: 'It looks like {thing}.',
+  notCropPlantLike: 'It looks like {thing}, but not a close photo of a crop leaf.',
+  notCropAsk: 'Take a close photo of one {crop} leaf in daylight, so the leaf fills most of the photo.',
+  look_insect: 'an insect', look_scene: 'a landscape, sky or field from far away', look_plant: 'a plant or flowers',
+  look_produce: 'fruit or vegetables', look_animal: 'an animal', look_person: 'a person', look_vehicle: 'a vehicle',
+  look_food: 'cooked food', look_machine: 'a machine or tool', look_building: 'a building or room',
+  look_furniture: 'furniture', look_object: 'an object, not a plant',
+  otherCropTitle: 'This looks like {seen}, not {picked}',
+  otherCropBody: 'Here is the result for {seen}. If the plant really is {picked}, take a close photo of one of its leaves.',
+  otherCropRetake: 'It is {picked}: take another photo',
+  unsureContact: 'Still not sure? Call the Kisan Call Centre free on {phone} (6 am to 10 pm, every day), or take a leaf to the Krishi Vigyan Kendra (KVK) in your district.',
   otherPossibilities: 'It could also be',
   signsTitle: 'Signs to look for',
   causeTitle: 'Cause',
@@ -224,8 +237,13 @@ export const en: Locale = {
   crops: {
     apple: 'Apple', blueberry: 'Blueberry', cherry: 'Cherry', corn: 'Maize (corn)', grape: 'Grape',
     orange: 'Orange / citrus', peach: 'Peach', pepper: 'Capsicum (bell pepper)', potato: 'Potato',
-    raspberry: 'Raspberry', soybean: 'Soybean', squash: 'Pumpkin / squash', strawberry: 'Strawberry', tomato: 'Tomato',
+    raspberry: 'Raspberry', soybean: 'Soybean', squash: 'Pumpkin (kaddu)', strawberry: 'Strawberry', tomato: 'Tomato',
     rice: 'Paddy (rice)', sugarcane: 'Sugarcane', wheat: 'Wheat',
+    bottlegourd: 'Bottle gourd (lauki)', okra: 'Okra (bhindi)', brinjal: 'Brinjal (baingan)',
+    cauliflower: 'Cauliflower (phool gobhi)', chilli: 'Chilli (mirch)', onion: 'Onion (pyaz)',
+    luffa: 'Ridge / sponge gourd (torai)', cucumber: 'Cucumber (kheera)', radish: 'Radish (mooli)',
+    blackgram: 'Black gram (urad)', peas: 'Peas (matar)', mustard: 'Mustard (sarson, saag)',
+    spinach: 'Spinach (palak)', lentil: 'Lentil (masoor)',
   },
   kinds: {
     fungus: 'Fungus', bacteria: 'Bacteria', virus: 'Virus', pest: 'Pest', trunk: 'Wood disease', healthy: 'Healthy',
@@ -247,6 +265,10 @@ export const en: Locale = {
     imidacloprid: 'Imidacloprid 17.8% SL',
     thiamethoxam: 'Thiamethoxam 25% WG',
     neem_oil: 'Neem oil (1500 ppm) with a few drops of liquid soap',
+    emamectin: 'Emamectin benzoate 5% SG',
+    fipronil: 'Fipronil 5% SC',
+    bacillus_thuringiensis: 'Bt (Bacillus thuringiensis var. kurstaki)',
+    dimethoate: 'Dimethoate 30% EC',
     potassium_bicarbonate: 'Potassium bicarbonate',
     tebuconazole: 'Tebuconazole 25.9% EC',
     tricyclazole: 'Tricyclazole 75% WP',
@@ -263,6 +285,7 @@ export const en: Locale = {
     borax: 'Borax (dissolve in warm water first)',
   },
   diseases: {
+    ...vegDiseasesEn,
     apple_scab: {
       name: 'Apple scab',
       cause: 'A fungus that spreads in cool, wet weather.',

@@ -1,4 +1,4 @@
-import type { ClassId, CropId, Kind, NutrientId, Pattern, ProductId, Where } from '../data/catalog'
+import type { AdviceId, CropId, Kind, NutrientId, Pattern, ProductId, Where } from '../data/catalog'
 import type { ui } from './en'
 
 export type UiKey = keyof typeof ui
@@ -31,7 +31,7 @@ export interface Locale {
   crops: Record<CropId, string>
   kinds: Record<Kind, string>
   products: Record<ProductId, string>
-  diseases: Record<ClassId, DiseaseText>
+  diseases: Record<AdviceId, DiseaseText>
   where: Record<Where, string>
   patterns: Record<Pattern, string>
   nutrients: Record<NutrientId, NutrientText>

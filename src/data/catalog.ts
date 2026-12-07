@@ -8,22 +8,36 @@ export type CropId =
   | 'apple' | 'blueberry' | 'cherry' | 'corn' | 'grape' | 'orange' | 'peach'
   | 'pepper' | 'potato' | 'raspberry' | 'rice' | 'soybean' | 'squash' | 'strawberry'
   | 'sugarcane' | 'tomato' | 'wheat'
+  // Vegetables and pulses grown across Uttar Pradesh
+  | 'bottlegourd' | 'okra' | 'brinjal' | 'cauliflower' | 'chilli' | 'onion' | 'luffa' | 'radish'
+  | 'blackgram'
+  // In the crop guide only: no usable open photo sets to train on yet
+  | 'cucumber' | 'peas' | 'mustard' | 'spinach' | 'lentil'
 
 /** Model output order: alphabetical, the same as CLASSES in ml/labels.py and public/model/meta.json. */
 export const CLASSES = [
   'apple_black_rot', 'apple_cedar_rust', 'apple_healthy', 'apple_scab',
+  'blackgram_healthy', 'blackgram_leaf_crinkle', 'blackgram_leaf_spot', 'blackgram_powdery_mildew', 'blackgram_yellow_mosaic',
   'blueberry_healthy',
+  'bottlegourd_alternaria', 'bottlegourd_angular_leaf_spot', 'bottlegourd_anthracnose', 'bottlegourd_downy_mildew', 'bottlegourd_healthy', 'bottlegourd_mosaic',
+  'brinjal_healthy', 'brinjal_insect', 'brinjal_leaf_spot', 'brinjal_mosaic', 'brinjal_white_mold', 'brinjal_wilt',
+  'cauliflower_alternaria', 'cauliflower_black_rot', 'cauliflower_downy_mildew', 'cauliflower_healthy', 'cauliflower_insect',
   'cherry_healthy', 'cherry_powdery_mildew',
+  'chilli_healthy', 'chilli_leaf_curl', 'chilli_leaf_spot', 'chilli_powdery_mildew',
   'corn_common_rust', 'corn_gray_leaf_spot', 'corn_healthy', 'corn_northern_leaf_blight',
   'grape_black_rot', 'grape_esca', 'grape_healthy', 'grape_leaf_blight',
+  'luffa_alternaria', 'luffa_angular_leaf_spot', 'luffa_healthy', 'luffa_insect', 'luffa_mosaic',
+  'okra_downy_mildew', 'okra_healthy', 'okra_leaf_curl', 'okra_leaf_spot',
+  'onion_healthy', 'onion_iris_yellow_spot', 'onion_leaf_blight',
   'orange_citrus_greening',
   'peach_bacterial_spot', 'peach_healthy',
   'pepper_bacterial_spot', 'pepper_healthy',
   'potato_early_blight', 'potato_healthy', 'potato_late_blight',
+  'radish_alternaria', 'radish_downy_mildew', 'radish_flea_beetle', 'radish_healthy', 'radish_mosaic',
   'raspberry_healthy',
   'rice_bacterial_leaf_blight', 'rice_blast', 'rice_brown_spot', 'rice_healthy', 'rice_leaf_scald', 'rice_sheath_blight',
   'soybean_healthy',
-  'squash_powdery_mildew',
+  'squash_bacterial_leaf_spot', 'squash_downy_mildew', 'squash_healthy', 'squash_mosaic', 'squash_powdery_mildew',
   'strawberry_healthy', 'strawberry_leaf_scorch',
   'sugarcane_healthy', 'sugarcane_mosaic', 'sugarcane_red_rot', 'sugarcane_rust', 'sugarcane_yellow_leaf',
   'tomato_bacterial_spot', 'tomato_early_blight', 'tomato_healthy', 'tomato_late_blight', 'tomato_leaf_mold', 'tomato_mosaic_virus', 'tomato_septoria_leaf_spot', 'tomato_spider_mites', 'tomato_target_spot', 'tomato_yellow_leaf_curl_virus',
@@ -31,6 +45,19 @@ export const CLASSES = [
 ] as const
 
 export type ClassId = (typeof CLASSES)[number]
+
+/** Diseases of the crop-guide-only crops: advice to read, not answers the photo check can give. */
+export const GUIDE_ONLY = [
+  'cucumber_anthracnose', 'cucumber_bacterial_wilt', 'cucumber_downy_mildew', 'cucumber_gummy_stem_blight',
+  'lentil_rust', 'lentil_wilt',
+  'mustard_alternaria_blight', 'mustard_aphid', 'mustard_stem_rot', 'mustard_white_rust',
+  'peas_powdery_mildew', 'peas_rust', 'peas_wilt',
+  'spinach_downy_mildew', 'spinach_leaf_spot',
+] as const
+
+export type GuideId = (typeof GUIDE_ONLY)[number]
+/** Anything with advice: the model's classes and the guide-only diseases. */
+export type AdviceId = ClassId | GuideId
 
 export type Kind = 'fungus' | 'bacteria' | 'virus' | 'pest' | 'trunk' | 'healthy'
 export type Urgency = 'high' | 'medium' | 'low' | 'none'
@@ -41,6 +68,7 @@ export type ProductId =
   | 'metalaxyl_mancozeb' | 'cymoxanil_mancozeb' | 'wettable_sulphur'
   | 'tebuconazole' | 'tricyclazole' | 'isoprothiolane' | 'carbendazim' | 'validamycin'
   | 'imidacloprid' | 'thiamethoxam' | 'neem_oil' | 'potassium_bicarbonate'
+  | 'emamectin' | 'fipronil' | 'bacillus_thuringiensis' | 'dimethoate'
   | 'urea' | 'map_12_61_0' | 'potassium_nitrate' | 'magnesium_sulphate'
   | 'ferrous_sulphate' | 'zinc_sulphate' | 'calcium_nitrate' | 'borax'
 
@@ -125,17 +153,98 @@ export const DISEASES: Record<ClassId, DiseaseFacts> = {
   wheat_healthy: healthy('wheat'),
   wheat_powdery_mildew: { crop: 'wheat', kind: 'fungus', urgency: 'medium', sprays: [s('propiconazole', 1, 'ml', [15, 15]), s('wettable_sulphur', 2, 'g', [10, 14], true)] },
   wheat_rust: { crop: 'wheat', kind: 'fungus', urgency: 'high', sprays: [s('propiconazole', 1, 'ml', [15, 20]), s('tebuconazole', 1, 'ml', [15, 20])] },
+  // --- Vegetables and pulses ---
+  blackgram_healthy: healthy('blackgram'),
+  blackgram_leaf_crinkle: { crop: 'blackgram', kind: 'virus', urgency: 'high', sprays: [s('imidacloprid', 0.3, 'ml', [10, 15])] },
+  blackgram_leaf_spot: { crop: 'blackgram', kind: 'fungus', urgency: 'medium', sprays: [s('carbendazim', 1, 'g', [10, 15]), s('mancozeb', 2.5, 'g', [10, 15])] },
+  blackgram_powdery_mildew: { crop: 'blackgram', kind: 'fungus', urgency: 'medium', sprays: [s('wettable_sulphur', 3, 'g', [10, 15], true), s('hexaconazole', 1, 'ml', [15, 15])] },
+  blackgram_yellow_mosaic: { crop: 'blackgram', kind: 'virus', urgency: 'high', sprays: [s('imidacloprid', 0.3, 'ml', [10, 15]), s('neem_oil', 5, 'ml', [7, 7], true)] },
+  bottlegourd_alternaria: { crop: 'bottlegourd', kind: 'fungus', urgency: 'medium', sprays: [s('mancozeb', 2.5, 'g', [10, 10]), s('difenoconazole', 0.5, 'ml', [14, 14])] },
+  bottlegourd_angular_leaf_spot: { crop: 'bottlegourd', kind: 'bacteria', urgency: 'medium', sprays: [s('copper_oxychloride', 3, 'g', [7, 10], true), s('copper_hydroxide', 2, 'g', [7, 10], true)] },
+  bottlegourd_anthracnose: { crop: 'bottlegourd', kind: 'fungus', urgency: 'medium', sprays: [s('carbendazim', 1, 'g', [10, 15]), s('mancozeb', 2.5, 'g', [10, 10])] },
+  bottlegourd_downy_mildew: { crop: 'bottlegourd', kind: 'fungus', urgency: 'high', sprays: [s('metalaxyl_mancozeb', 2.5, 'g', [7, 10]), s('cymoxanil_mancozeb', 3, 'g', [7, 10]), s('mancozeb', 2.5, 'g', [7, 10])] },
+  bottlegourd_healthy: healthy('bottlegourd'),
+  bottlegourd_mosaic: { crop: 'bottlegourd', kind: 'virus', urgency: 'high', sprays: [s('imidacloprid', 0.3, 'ml', [10, 15]), s('neem_oil', 5, 'ml', [7, 7], true)] },
+  brinjal_healthy: healthy('brinjal'),
+  brinjal_insect: { crop: 'brinjal', kind: 'pest', urgency: 'medium', sprays: [s('neem_oil', 5, 'ml', [7, 10], true), s('emamectin', 0.4, 'g', [10, 15])] },
+  brinjal_leaf_spot: { crop: 'brinjal', kind: 'fungus', urgency: 'medium', sprays: [s('mancozeb', 2.5, 'g', [10, 10]), s('carbendazim', 1, 'g', [10, 15])] },
+  brinjal_mosaic: { crop: 'brinjal', kind: 'virus', urgency: 'medium', sprays: [s('imidacloprid', 0.3, 'ml', [10, 15]), s('neem_oil', 5, 'ml', [7, 7], true)] },
+  brinjal_white_mold: { crop: 'brinjal', kind: 'fungus', urgency: 'medium', sprays: [s('carbendazim', 1, 'g', [10, 15])] },
+  brinjal_wilt: { crop: 'brinjal', kind: 'bacteria', urgency: 'high', sprays: [] },
+  cauliflower_alternaria: { crop: 'cauliflower', kind: 'fungus', urgency: 'medium', sprays: [s('mancozeb', 2.5, 'g', [10, 10]), s('difenoconazole', 0.5, 'ml', [14, 14])] },
+  cauliflower_black_rot: { crop: 'cauliflower', kind: 'bacteria', urgency: 'high', sprays: [s('copper_oxychloride', 3, 'g', [10, 10], true)] },
+  cauliflower_downy_mildew: { crop: 'cauliflower', kind: 'fungus', urgency: 'medium', sprays: [s('metalaxyl_mancozeb', 2.5, 'g', [10, 10]), s('mancozeb', 2.5, 'g', [7, 10])] },
+  cauliflower_healthy: healthy('cauliflower'),
+  cauliflower_insect: { crop: 'cauliflower', kind: 'pest', urgency: 'medium', sprays: [s('bacillus_thuringiensis', 2, 'g', [7, 10], true), s('neem_oil', 5, 'ml', [7, 7], true), s('emamectin', 0.4, 'g', [10, 15])] },
+  chilli_healthy: healthy('chilli'),
+  chilli_leaf_curl: { crop: 'chilli', kind: 'pest', urgency: 'high', sprays: [s('wettable_sulphur', 3, 'g', [10, 10], true), s('fipronil', 1.5, 'ml', [10, 15]), s('neem_oil', 5, 'ml', [7, 7], true)] },
+  chilli_leaf_spot: { crop: 'chilli', kind: 'fungus', urgency: 'medium', sprays: [s('mancozeb', 2.5, 'g', [10, 10]), s('carbendazim', 1, 'g', [10, 15])] },
+  chilli_powdery_mildew: { crop: 'chilli', kind: 'fungus', urgency: 'medium', sprays: [s('wettable_sulphur', 3, 'g', [10, 15], true), s('hexaconazole', 1, 'ml', [15, 15])] },
+  luffa_alternaria: { crop: 'luffa', kind: 'fungus', urgency: 'medium', sprays: [s('mancozeb', 2.5, 'g', [10, 10]), s('difenoconazole', 0.5, 'ml', [14, 14])] },
+  luffa_angular_leaf_spot: { crop: 'luffa', kind: 'bacteria', urgency: 'medium', sprays: [s('copper_oxychloride', 3, 'g', [7, 10], true), s('copper_hydroxide', 2, 'g', [7, 10], true)] },
+  luffa_healthy: healthy('luffa'),
+  luffa_insect: { crop: 'luffa', kind: 'pest', urgency: 'medium', sprays: [s('neem_oil', 5, 'ml', [7, 10], true), s('emamectin', 0.4, 'g', [10, 15])] },
+  luffa_mosaic: { crop: 'luffa', kind: 'virus', urgency: 'high', sprays: [s('imidacloprid', 0.3, 'ml', [10, 15]), s('neem_oil', 5, 'ml', [7, 7], true)] },
+  okra_downy_mildew: { crop: 'okra', kind: 'fungus', urgency: 'medium', sprays: [s('metalaxyl_mancozeb', 2.5, 'g', [10, 10]), s('mancozeb', 2.5, 'g', [7, 10])] },
+  okra_healthy: healthy('okra'),
+  okra_leaf_curl: { crop: 'okra', kind: 'virus', urgency: 'high', sprays: [s('imidacloprid', 0.3, 'ml', [10, 15]), s('neem_oil', 5, 'ml', [7, 7], true)] },
+  okra_leaf_spot: { crop: 'okra', kind: 'fungus', urgency: 'medium', sprays: [s('mancozeb', 2.5, 'g', [10, 10]), s('carbendazim', 1, 'g', [10, 15])] },
+  onion_healthy: healthy('onion'),
+  onion_iris_yellow_spot: { crop: 'onion', kind: 'virus', urgency: 'medium', sprays: [s('fipronil', 1.5, 'ml', [10, 15]), s('neem_oil', 5, 'ml', [7, 7], true)] },
+  onion_leaf_blight: { crop: 'onion', kind: 'fungus', urgency: 'high', sprays: [s('mancozeb', 2.5, 'g', [10, 15]), s('tebuconazole', 1, 'ml', [10, 15]), s('difenoconazole', 0.5, 'ml', [14, 14])] },
+  radish_alternaria: { crop: 'radish', kind: 'fungus', urgency: 'medium', sprays: [s('mancozeb', 2.5, 'g', [10, 10]), s('difenoconazole', 0.5, 'ml', [14, 14])] },
+  radish_downy_mildew: { crop: 'radish', kind: 'fungus', urgency: 'medium', sprays: [s('metalaxyl_mancozeb', 2.5, 'g', [10, 10]), s('mancozeb', 2.5, 'g', [7, 10])] },
+  radish_flea_beetle: { crop: 'radish', kind: 'pest', urgency: 'medium', sprays: [s('neem_oil', 5, 'ml', [5, 7], true)] },
+  radish_healthy: healthy('radish'),
+  radish_mosaic: { crop: 'radish', kind: 'virus', urgency: 'medium', sprays: [s('imidacloprid', 0.3, 'ml', [10, 15]), s('neem_oil', 5, 'ml', [7, 7], true)] },
+  squash_bacterial_leaf_spot: { crop: 'squash', kind: 'bacteria', urgency: 'medium', sprays: [s('copper_oxychloride', 3, 'g', [7, 10], true), s('copper_hydroxide', 2, 'g', [7, 10], true)] },
+  squash_downy_mildew: { crop: 'squash', kind: 'fungus', urgency: 'high', sprays: [s('metalaxyl_mancozeb', 2.5, 'g', [7, 10]), s('cymoxanil_mancozeb', 3, 'g', [7, 10]), s('mancozeb', 2.5, 'g', [7, 10])] },
+  squash_healthy: healthy('squash'),
+  squash_mosaic: { crop: 'squash', kind: 'virus', urgency: 'high', sprays: [s('imidacloprid', 0.3, 'ml', [10, 15]), s('neem_oil', 5, 'ml', [7, 7], true)] },
 }
 
-/** Crops offered for the photo check. Others go straight to the nutrient check. */
+export const GUIDE_DISEASES: Record<GuideId, DiseaseFacts> = {
+  cucumber_anthracnose: { crop: 'cucumber', kind: 'fungus', urgency: 'medium', sprays: [s('carbendazim', 1, 'g', [10, 15]), s('mancozeb', 2.5, 'g', [10, 10])] },
+  cucumber_bacterial_wilt: { crop: 'cucumber', kind: 'bacteria', urgency: 'high', sprays: [s('neem_oil', 5, 'ml', [7, 7], true)] },
+  cucumber_downy_mildew: { crop: 'cucumber', kind: 'fungus', urgency: 'high', sprays: [s('metalaxyl_mancozeb', 2.5, 'g', [7, 10]), s('cymoxanil_mancozeb', 3, 'g', [7, 10]), s('mancozeb', 2.5, 'g', [7, 10])] },
+  cucumber_gummy_stem_blight: { crop: 'cucumber', kind: 'fungus', urgency: 'medium', sprays: [s('mancozeb', 2.5, 'g', [7, 10]), s('chlorothalonil', 2, 'g', [7, 10]), s('difenoconazole', 0.5, 'ml', [14, 14])] },
+  lentil_rust: { crop: 'lentil', kind: 'fungus', urgency: 'high', sprays: [s('mancozeb', 2.5, 'g', [10, 15]), s('propiconazole', 1, 'ml', [15, 15])] },
+  lentil_wilt: { crop: 'lentil', kind: 'fungus', urgency: 'medium', sprays: [] },
+  mustard_alternaria_blight: { crop: 'mustard', kind: 'fungus', urgency: 'medium', sprays: [s('mancozeb', 2.5, 'g', [15, 15])] },
+  mustard_aphid: { crop: 'mustard', kind: 'pest', urgency: 'high', sprays: [s('dimethoate', 1, 'ml', [15, 15]), s('neem_oil', 5, 'ml', [7, 10], true)] },
+  mustard_stem_rot: { crop: 'mustard', kind: 'fungus', urgency: 'high', sprays: [s('carbendazim', 1, 'g', [20, 20])] },
+  mustard_white_rust: { crop: 'mustard', kind: 'fungus', urgency: 'medium', sprays: [s('metalaxyl_mancozeb', 2.5, 'g', [15, 15]), s('mancozeb', 2.5, 'g', [15, 15])] },
+  peas_powdery_mildew: { crop: 'peas', kind: 'fungus', urgency: 'medium', sprays: [s('wettable_sulphur', 3, 'g', [10, 15], true), s('hexaconazole', 1, 'ml', [15, 15])] },
+  peas_rust: { crop: 'peas', kind: 'fungus', urgency: 'medium', sprays: [s('mancozeb', 2.5, 'g', [10, 15]), s('hexaconazole', 1, 'ml', [15, 15])] },
+  peas_wilt: { crop: 'peas', kind: 'fungus', urgency: 'medium', sprays: [] },
+  spinach_downy_mildew: { crop: 'spinach', kind: 'fungus', urgency: 'medium', sprays: [s('metalaxyl_mancozeb', 2.5, 'g', [10, 10])] },
+  spinach_leaf_spot: { crop: 'spinach', kind: 'fungus', urgency: 'low', sprays: [s('mancozeb', 2.5, 'g', [10, 10])] },
+}
+
+/** Facts for every disease with advice (photo check and crop guide). */
+export const ADVICE: Record<AdviceId, DiseaseFacts> = { ...DISEASES, ...GUIDE_DISEASES }
+
+/** Crops offered for the photo check, in the order the picker shows them: the crops most grown in
+ * Uttar Pradesh first. Others go straight to the nutrient check. */
 export const PHOTO_CROPS: CropId[] = [
-  'rice', 'wheat', 'sugarcane', 'tomato', 'potato', 'corn', 'pepper', 'apple', 'grape', 'orange', 'peach', 'cherry',
-  'strawberry', 'squash',
+  'wheat', 'rice', 'sugarcane', 'potato', 'blackgram', 'corn',
+  'tomato', 'bottlegourd', 'brinjal', 'okra', 'cauliflower', 'chilli', 'onion', 'squash', 'luffa', 'radish',
+  'pepper',
+  'apple', 'grape', 'orange', 'peach', 'cherry', 'strawberry',
 ]
 
-/** Crops whose photo check was right much less often on farms it had not seen: results never say "Very likely"
- * and carry a note to confirm before spraying. */
-export const TRIAL_CROPS: CropId[] = ['rice', 'sugarcane']
+/** Crops with advice in the crop guide but no photo check yet (no open photo sets to learn from). */
+export const GUIDE_CROPS: CropId[] = ['mustard', 'peas', 'spinach', 'lentil', 'cucumber']
+
+/** Crops whose photo check was right much less often on farms it had not seen, or whose photos all came from
+ * one place or one background: results never say "Very likely" and carry a note to confirm before spraying. */
+export const TRIAL_CROPS: CropId[] = ['rice', 'sugarcane', 'radish']
+
+/** Crops picked every few days, where the waiting time on the label before picking matters most. */
+export const PICKED_OFTEN: CropId[] = [
+  'tomato', 'pepper', 'bottlegourd', 'okra', 'brinjal', 'cauliflower', 'chilli', 'onion', 'squash', 'luffa', 'cucumber',
+  'radish', 'peas', 'mustard', 'spinach', 'strawberry',
+]
 
 /** Crops whose classes have no healthy example: the photo check covers one disease only. */
 export const SINGLE_DISEASE_CROPS: CropId[] = ['orange']
@@ -144,10 +253,17 @@ export function classesForCrop(crop: CropId): ClassId[] {
   return CLASSES.filter((c) => DISEASES[c].crop === crop)
 }
 
+/** Everything the crop guide has for a crop: the photo check's classes, or the guide-only diseases. */
+export function adviceForCrop(crop: CropId): AdviceId[] {
+  return [...classesForCrop(crop), ...GUIDE_ONLY.filter((id) => GUIDE_DISEASES[id].crop === crop)]
+}
+
 export const CROP_EMOJI: Record<CropId, string> = {
   apple: '🍎', blueberry: '🫐', cherry: '🍒', corn: '🌽', grape: '🍇', orange: '🍊', peach: '🍑',
   pepper: '🫑', potato: '🥔', raspberry: '🍓', rice: '🍚', soybean: '🫘', squash: '🎃', strawberry: '🍓',
   sugarcane: '🎋', tomato: '🍅', wheat: '🌾',
+  bottlegourd: '🥒', okra: '🌿', brinjal: '🍆', cauliflower: '🥦', chilli: '🌶️', onion: '🧅', luffa: '🥒',
+  cucumber: '🥒', radish: '🌱', blackgram: '🫘', peas: '🫛', mustard: '🌼', spinach: '🥬', lentil: '🫘',
 }
 
 /* ---------------- Nutrient deficiency check ---------------- */

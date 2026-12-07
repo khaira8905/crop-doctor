@@ -1,4 +1,5 @@
 import type { Locale } from './types'
+import { vegDiseasesHi } from './veg.hi'
 
 export const hi: Locale = {
   code: 'hi',
@@ -40,6 +41,18 @@ export const hi: Locale = {
     notDetectedBody: 'इस फसल में फोटो जाँच सिर्फ {disease} देखती है। दूसरी समस्याओं के लिए कृषि अधिकारी से पूछें।',
     limitedCrop: 'इस फसल में फोटो जाँच सिर्फ {disease} देखती है।',
     retake: 'दूसरी फोटो लें',
+    notCropTitle: 'यह फसल की पत्ती की फोटो नहीं है',
+    notCropLooksLike: 'यह {thing} जैसा दिखता है।',
+    notCropPlantLike: 'यह {thing} जैसा दिखता है, पर फसल की पत्ती की पास से ली गई फोटो नहीं।',
+    notCropAsk: '{crop} की एक पत्ती की पास से फोटो दिन की रोशनी में लें, ताकि पत्ती फोटो का ज़्यादातर हिस्सा भर दे।',
+    look_insect: 'कोई कीड़ा', look_scene: 'दूर से लिया गया दृश्य, आसमान या खेत', look_plant: 'कोई पौधा या फूल',
+    look_produce: 'फल या सब्ज़ी', look_animal: 'कोई जानवर', look_person: 'कोई व्यक्ति', look_vehicle: 'कोई वाहन',
+    look_food: 'पका हुआ खाना', look_machine: 'कोई मशीन या औज़ार', look_building: 'कोई इमारत या कमरा',
+    look_furniture: 'फ़र्नीचर', look_object: 'कोई सामान, पौधा नहीं',
+    otherCropTitle: 'यह {picked} नहीं, {seen} जैसा दिखता है',
+    otherCropBody: 'नीचे {seen} का नतीजा है। अगर पौधा सच में {picked} है, तो उसकी एक पत्ती की पास से फोटो लें।',
+    otherCropRetake: 'यह {picked} है: दूसरी फोटो लें',
+    unsureContact: 'फिर भी पक्का नहीं? किसान कॉल सेंटर पर मुफ़्त कॉल करें: {phone} (सुबह 6 से रात 10 बजे, हर दिन), या पत्ती लेकर अपने ज़िले के कृषि विज्ञान केंद्र (KVK) जाएँ।',
     otherPossibilities: 'यह भी हो सकता है',
     signsTitle: 'पहचान के लक्षण',
     causeTitle: 'कारण',
@@ -224,6 +237,9 @@ export const hi: Locale = {
     orange: 'संतरा / नींबू वर्गीय', peach: 'आड़ू', pepper: 'शिमला मिर्च', potato: 'आलू',
     raspberry: 'रसभरी', soybean: 'सोयाबीन', squash: 'कद्दू', strawberry: 'स्ट्रॉबेरी', tomato: 'टमाटर',
     rice: 'धान (चावल)', sugarcane: 'गन्ना', wheat: 'गेहूँ',
+    bottlegourd: 'लौकी', okra: 'भिंडी', brinjal: 'बैंगन', cauliflower: 'फूलगोभी', chilli: 'मिर्च',
+    onion: 'प्याज़', luffa: 'तोरई', cucumber: 'खीरा', radish: 'मूली', blackgram: 'उड़द',
+    peas: 'मटर', mustard: 'सरसों (साग)', spinach: 'पालक', lentil: 'मसूर',
   },
   kinds: {
     fungus: 'फफूंद', bacteria: 'जीवाणु', virus: 'विषाणु (वायरस)', pest: 'कीट', trunk: 'तने का रोग', healthy: 'स्वस्थ',
@@ -245,6 +261,10 @@ export const hi: Locale = {
     imidacloprid: 'इमिडाक्लोप्रिड 17.8% SL',
     thiamethoxam: 'थायमेथोक्साम 25% WG',
     neem_oil: 'नीम तेल (1500 ppm) में कुछ बूँदें तरल साबुन',
+    emamectin: 'इमामेक्टिन बेंजोएट 5% SG',
+    fipronil: 'फिप्रोनिल 5% SC',
+    bacillus_thuringiensis: 'Bt (बैसिलस थुरिंजिएंसिस कुर्सटाकी)',
+    dimethoate: 'डाइमेथोएट 30% EC',
     potassium_bicarbonate: 'पोटैशियम बाइकार्बोनेट',
     tebuconazole: 'टेबुकोनाज़ोल 25.9% EC',
     tricyclazole: 'ट्राइसाइक्लाज़ोल 75% WP',
@@ -261,6 +281,7 @@ export const hi: Locale = {
     borax: 'बोरेक्स (पहले गुनगुने पानी में घोलें)',
   },
   diseases: {
+    ...vegDiseasesHi,
     apple_scab: {
       name: 'सेब का स्कैब (पपड़ी रोग)',
       cause: 'एक फफूंद जो ठंडे और गीले मौसम में फैलती है।',
