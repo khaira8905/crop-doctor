@@ -1,0 +1,10 @@
+# Feature extraction and the classifier head (train_head.py)
+numpy>=2.0
+pillow>=11.0
+onnx>=1.17
+onnxruntime>=1.20
+scikit-learn>=1.6
+# Fine-tuning the backbone (finetune.py), CPU is enough
+torch>=2.6
+onnx2torch>=1.5
+onnxscript>=0.2

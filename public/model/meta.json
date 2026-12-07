@@ -1,0 +1,71 @@
+{
+  "classes": [
+    "apple_black_rot",
+    "apple_cedar_rust",
+    "apple_healthy",
+    "apple_scab",
+    "blueberry_healthy",
+    "cherry_healthy",
+    "cherry_powdery_mildew",
+    "corn_common_rust",
+    "corn_gray_leaf_spot",
+    "corn_healthy",
+    "corn_northern_leaf_blight",
+    "grape_black_rot",
+    "grape_esca",
+    "grape_healthy",
+    "grape_leaf_blight",
+    "orange_citrus_greening",
+    "peach_bacterial_spot",
+    "peach_healthy",
+    "pepper_bacterial_spot",
+    "pepper_healthy",
+    "potato_early_blight",
+    "potato_healthy",
+    "potato_late_blight",
+    "raspberry_healthy",
+    "soybean_healthy",
+    "squash_powdery_mildew",
+    "strawberry_healthy",
+    "strawberry_leaf_scorch",
+    "tomato_bacterial_spot",
+    "tomato_early_blight",
+    "tomato_healthy",
+    "tomato_late_blight",
+    "tomato_leaf_mold",
+    "tomato_mosaic_virus",
+    "tomato_septoria_leaf_spot",
+    "tomato_spider_mites",
+    "tomato_target_spot",
+    "tomato_yellow_leaf_curl_virus"
+  ],
+  "input": {
+    "name": "input",
+    "size": 224,
+    "resize": 256,
+    "mean": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "std": [
+      0.229,
+      0.224,
+      0.225
+    ],
+    "layout": "NCHW"
+  },
+  "outputs": {
+    "probs": "probs",
+    "similarity": "sim"
+  },
+  "similarityFloor": 0.2111,
+  "cropMassFloor": 0.0203,
+  "bands": {
+    "high": 0.76,
+    "medium": 0.45
+  },
+  "singleDiseaseMin": 0.5,
+  "temperature": 4.9,
+  "config": "mlp512-a1e-3"
+}

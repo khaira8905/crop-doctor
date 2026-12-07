@@ -1,0 +1,12 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.DS_Store
+# Training: datasets, downloaded base models, cached features and exports
+ml/.venv/
+ml/data/
+ml/base/
+ml/*.npz
+ml/export*/
+ml/*.log
+__pycache__/

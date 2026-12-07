@@ -1,0 +1,81 @@
+import {
+  CLASSES, DISEASES, SINGLE_DISEASE_CROPS, classesForCrop, type ClassId, type CropId,
+} from '../data/catalog'
+
+/** Thresholds that come with the trained model (public/model/meta.json). */
+export interface ModelMeta {
+  classes: string[]
+  input: { name: string; size: number; resize: number; mean: number[]; std: number[]; layout: 'NCHW' }
+  outputs: { probs: string; similarity: string }
+  /** Below this similarity to any known leaf class, the photo is out of scope. */
+  similarityFloor: number
+  /** With the crop known: below this share of probability on that crop, it is probably another plant. */
+  cropMassFloor: number
+  /** Confidence bands (with crop known). */
+  bands: { high: number; medium: number }
+  /** For single-disease crops: minimum probability to report the disease. */
+  singleDiseaseMin: number
+}
+
+export interface Scored {
+  id: ClassId
+  p: number
+}
+
+export type Status = 'disease' | 'healthy' | 'unsure' | 'not_this_crop' | 'not_detected'
+
+export interface Diagnosis {
+  status: Status
+  crop: CropId
+  top: Scored | null
+  /** Other likely classes for the same crop, most likely first. */
+  alternatives: Scored[]
+  confidence: 'high' | 'medium' | 'low'
+  similarity: number
+  cropMass: number
+}
+
+function band(p: number, meta: ModelMeta): Diagnosis['confidence'] {
+  if (p >= meta.bands.high) return 'high'
+  if (p >= meta.bands.medium) return 'medium'
+  return 'low'
+}
+
+/**
+ * Turn raw model output into an answer for the farmer. The farmer has told us the crop,
+ * so scores are restricted to that crop's classes; we still check that the photo looks
+ * like a leaf the model knows, and like this crop.
+ */
+export function diagnose(probs: ArrayLike<number>, similarity: number, crop: CropId, meta: ModelMeta): Diagnosis {
+  if (probs.length !== CLASSES.length) throw new Error(`model returned ${probs.length} scores, expected ${CLASSES.length}`)
+  const ids = classesForCrop(crop)
+  const idx = ids.map((id) => CLASSES.indexOf(id))
+  const cropMass = idx.reduce((sum, i) => sum + probs[i], 0)
+  const base = { crop, similarity, cropMass }
+
+  if (similarity < meta.similarityFloor) {
+    return { ...base, status: 'unsure', top: null, alternatives: [], confidence: 'low' }
+  }
+
+  if (SINGLE_DISEASE_CROPS.includes(crop)) {
+    const p = probs[idx[0]]
+    const top = { id: ids[0], p }
+    if (p >= meta.singleDiseaseMin) return { ...base, status: 'disease', top, alternatives: [], confidence: band(p, meta) }
+    return { ...base, status: 'not_detected', top, alternatives: [], confidence: 'low' }
+  }
+
+  if (cropMass < meta.cropMassFloor) {
+    return { ...base, status: 'not_this_crop', top: null, alternatives: [], confidence: 'low' }
+  }
+
+  const scored: Scored[] = ids
+    .map((id, k) => ({ id, p: probs[idx[k]] / cropMass }))
+    .sort((a, b) => b.p - a.p)
+  const top = scored[0]
+  const confidence = band(top.p, meta)
+  const alternatives = scored.slice(1).filter((s) => s.p >= 0.1).slice(0, 2)
+
+  if (confidence === 'low') return { ...base, status: 'unsure', top, alternatives: scored.slice(0, 3).filter((s) => s.p >= 0.1), confidence }
+  const status: Status = DISEASES[top.id].kind === 'healthy' ? 'healthy' : 'disease'
+  return { ...base, status, top, alternatives, confidence }
+}

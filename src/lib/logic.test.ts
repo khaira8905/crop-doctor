@@ -1,0 +1,132 @@
+import { describe, expect, it } from 'vitest'
+import { CLASSES, DISEASES, NUTRIENT_SPRAYS, PATTERNS, PATTERN_TO_NUTRIENT, PHOTO_CROPS, classesForCrop, type ClassId } from '../data/catalog'
+import { LOCALES, fill } from '../locales'
+import { en } from '../locales/en'
+import { hi } from '../locales/hi'
+import meta from '../../public/model/meta.json'
+import { diagnose, type ModelMeta } from './diagnose'
+import { sprayLines } from './format'
+import { averageViews } from './model'
+
+const M = meta as unknown as ModelMeta
+
+/** A probability vector with most weight on the given classes. */
+function probsFor(weights: Partial<Record<ClassId, number>>): Float32Array {
+  const p = new Float32Array(CLASSES.length).fill(0.001)
+  for (const [id, w] of Object.entries(weights)) p[CLASSES.indexOf(id as ClassId)] = w as number
+  const sum = p.reduce((a, b) => a + b, 0)
+  return p.map((x) => x / sum)
+}
+
+describe('model metadata', () => {
+  it('lists the same classes, in the same order, as the app', () => {
+    expect(M.classes).toEqual([...CLASSES])
+  })
+  it('has sane thresholds', () => {
+    expect(M.bands.high).toBeGreaterThan(M.bands.medium)
+    expect(M.similarityFloor).toBeGreaterThan(0)
+    expect(M.cropMassFloor).toBeGreaterThanOrEqual(0)
+  })
+})
+
+describe('diagnose', () => {
+  const sim = M.similarityFloor + 0.2
+
+  it('reports a confident disease for the chosen crop', () => {
+    const d = diagnose(probsFor({ tomato_late_blight: 0.9 }), sim, 'tomato', M)
+    expect(d.status).toBe('disease')
+    expect(d.top?.id).toBe('tomato_late_blight')
+    expect(d.confidence).toBe('high')
+  })
+
+  it('only considers the chosen crop', () => {
+    // Model leans to potato late blight, but the farmer said tomato.
+    const d = diagnose(probsFor({ potato_late_blight: 0.6, tomato_late_blight: 0.3 }), sim, 'tomato', M)
+    expect(d.top?.id).toBe('tomato_late_blight')
+  })
+
+  it('reports healthy leaves as healthy', () => {
+    expect(diagnose(probsFor({ potato_healthy: 0.95 }), sim, 'potato', M).status).toBe('healthy')
+  })
+
+  it('is unsure when scores are split', () => {
+    const d = diagnose(probsFor({ tomato_early_blight: 0.3, tomato_target_spot: 0.3, tomato_septoria_leaf_spot: 0.3 }), sim, 'tomato', M)
+    expect(d.status).toBe('unsure')
+    expect(d.alternatives.length).toBeGreaterThan(0)
+  })
+
+  it('is unsure when the photo does not look like a known leaf', () => {
+    expect(diagnose(probsFor({ tomato_late_blight: 0.99 }), M.similarityFloor - 0.05, 'tomato', M).status).toBe('unsure')
+  })
+
+  it('says it may be another crop when almost no weight is on the chosen crop', () => {
+    const d = diagnose(probsFor({ grape_black_rot: 0.999 }), sim, 'tomato', M)
+    expect(d.status).toBe('not_this_crop')
+  })
+
+  it('handles single-disease crops (orange) without inventing a disease', () => {
+    expect(diagnose(probsFor({ orange_citrus_greening: 0.9 }), sim, 'orange', M).status).toBe('disease')
+    expect(diagnose(probsFor({ tomato_healthy: 0.9 }), sim, 'orange', M).status).toBe('not_detected')
+  })
+})
+
+describe('test-time augmentation', () => {
+  it('averages the views', () => {
+    const probs = new Float32Array([0.8, 0.2, 0.4, 0.6])
+    const { probs: p, similarity } = averageViews(probs, new Float32Array([0.5, 0.3]), 2)
+    expect(p[0]).toBeCloseTo(0.6)
+    expect(p[1]).toBeCloseTo(0.4)
+    expect(similarity).toBeCloseTo(0.4)
+  })
+})
+
+describe('dose text', () => {
+  it('shows per-litre and per-tank amounts in both languages', () => {
+    const spray = DISEASES.potato_late_blight.sprays[0]
+    expect(sprayLines(spray, en).perLitre).toBe('3 g per litre of water')
+    expect(sprayLines(spray, en).perTank).toBe('45 g in a 15-litre tank')
+    expect(sprayLines(spray, hi).perLitre).toBe('3 ग्राम प्रति लीटर पानी')
+    expect(sprayLines(spray, hi).perTank).toBe('15 लीटर की टंकी में 45 ग्राम')
+  })
+  it('handles small decimal doses', () => {
+    const spray = DISEASES.tomato_yellow_leaf_curl_virus.sprays[0]
+    expect(sprayLines(spray, en).perLitre).toBe('0.3 ml per litre of water')
+    expect(sprayLines(spray, en).perTank).toBe('4.5 ml in a 15-litre tank')
+  })
+})
+
+describe('content', () => {
+  for (const locale of LOCALES) {
+    it(`${locale.code}: every disease has a name, and every problem has a cause, signs and actions`, () => {
+      for (const id of CLASSES) {
+        const text = locale.diseases[id]
+        expect(text.name, id).not.toBe('')
+        if (DISEASES[id].kind !== 'healthy') {
+          expect(text.cause, id).not.toBe('')
+          expect(text.symptoms.length, id).toBeGreaterThan(0)
+          expect(text.actions.length, id).toBeGreaterThan(0)
+        }
+      }
+    })
+    it(`${locale.code}: no unfilled placeholders in fixed text`, () => {
+      const all = JSON.stringify({ ...locale, ui: undefined })
+      expect(all).not.toMatch(/\{\w+\}/)
+    })
+  }
+  it('every photo crop has at least one disease class', () => {
+    for (const crop of PHOTO_CROPS) {
+      expect(classesForCrop(crop).some((c) => DISEASES[c].kind !== 'healthy'), crop).toBe(true)
+    }
+  })
+  it('every nutrient pattern leads to advice', () => {
+    for (const list of Object.values(PATTERNS)) {
+      for (const p of list) {
+        const n = PATTERN_TO_NUTRIENT[p]
+        expect(en.nutrients[n].soil.length + NUTRIENT_SPRAYS[n].length).toBeGreaterThan(0)
+      }
+    }
+  })
+  it('fill replaces placeholders', () => {
+    expect(fill('{a} and {b}', { a: 1, b: 'x' })).toBe('1 and x')
+  })
+})
