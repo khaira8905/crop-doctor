@@ -1,7 +1,7 @@
-import { AlertTriangle, Bug, CircleHelp, HeartPulse, Phone, Share2, ShieldAlert, Sprout, Volume2, VolumeX } from 'lucide-react'
+import { AlertTriangle, Bug, Calculator, CircleHelp, HeartPulse, Phone, Share2, ShieldAlert, Sprout, Volume2, VolumeX } from 'lucide-react'
 import { animate, AnimatePresence, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react'
 import { useEffect, useState } from 'react'
-import { DISEASES, KISAN_CALL_CENTRE, TRIAL_CROPS, type ClassId } from '../data/catalog'
+import { DISEASES, KISAN_CALL_CENTRE, TRIAL_CROPS, type ClassId, type Spray } from '../data/catalog'
 import type { Diagnosis } from '../lib/diagnose'
 import { sprayLines } from '../lib/format'
 import { motionTokens, riseItem, springs, staggerList } from '../lib/motion'
@@ -70,12 +70,14 @@ function shareText(d: Diagnosis, locale: Locale): string {
   return lines.join('\n')
 }
 
-export function ResultView({ diagnosis, photoUrl, onRetake, onNutrients, onHome }: {
+export function ResultView({ diagnosis, photoUrl, onRetake, onNutrients, onHome, onCalc }: {
   diagnosis: Diagnosis
   photoUrl: string
   onRetake: () => void
   onNutrients: () => void
   onHome: () => void
+  /** Open the spray calculator for one of the sprays. */
+  onCalc?: (spray: Spray) => void
 }) {
   const { locale, t } = useLocale()
   const reduce = useReducedMotion()
@@ -162,7 +164,7 @@ export function ResultView({ diagnosis, photoUrl, onRetake, onNutrients, onHome 
         )}
       </AnimatePresence>
 
-      {d.status === 'disease' && d.top && <DiseaseDetails id={d.top.id} />}
+      {d.status === 'disease' && d.top && <DiseaseDetails id={d.top.id} onCalc={onCalc} />}
 
       {d.status === 'healthy' && (
         <motion.div variants={riseItem}>
@@ -310,7 +312,8 @@ function Headline({ d }: { d: Diagnosis }) {
   )
 }
 
-function DiseaseDetails({ id }: { id: ClassId }) {
+/** Cause, signs, what to do, sprays and prevention for one disease. Also used by the crop guide. */
+export function DiseaseDetails({ id, onCalc }: { id: ClassId; onCalc?: (spray: Spray) => void }) {
   const { locale, t } = useLocale()
   const facts = DISEASES[id]
   const text = locale.diseases[id]
@@ -349,6 +352,11 @@ function DiseaseDetails({ id }: { id: ClassId }) {
               <div className="space-y-2.5">
                 {[...chemical, ...organic].map((s) => <SprayCard key={s.product} spray={s} />)}
               </div>
+              {onCalc && (
+                <Button tone="action" className="mt-3" onClick={() => onCalc(chemical[0] ?? organic[0])}>
+                  <Calculator aria-hidden /> {t('calcOpen')}
+                </Button>
+              )}
             </Section>
           ) : (
             <p className="rounded-xl bg-mitti-50 p-3 font-semibold">{t('noSprayCure')}</p>
