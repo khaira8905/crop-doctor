@@ -3,6 +3,9 @@
 Everything else (code, database, tests, deployment settings) is done or can be done by Claude.
 These steps need your accounts, your keys or your judgement.
 
+Steps 1 and 2 can be handed to **Claude Cowork**, which does them in your browser: paste the
+prompt in [`COWORK_PROMPT.md`](COWORK_PROMPT.md).
+
 ## 1. Create the GitHub repository (2 minutes) — needed before deployment
 
 Claude's GitHub access cannot create repositories, so:
