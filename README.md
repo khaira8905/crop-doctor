@@ -13,7 +13,13 @@ A phone app for farmers. Take a photo of a sick leaf and it tells you, in **Hind
 
 A second check, **"Yellow or pale leaves?"**, finds nutrient shortages (nitrogen, potassium, magnesium, phosphorus, iron, zinc, sulphur, calcium, boron) through two picture questions, and gives the fertiliser to add to the soil and a quick foliar spray. The pictures come in two shapes, broad leaves and long, narrow leaves (wheat, paddy, sugarcane, maize), where shortages show as stripes along the leaf.
 
-It works **without internet** once opened, and for farmers photos never leave the phone. Results can be read aloud or shared (WhatsApp, SMS), past checks are kept on the phone and can be opened again, and every screen links to the free Kisan Call Centre (1800-180-1551).
+Three more tools sit on the home screen:
+
+- **Crop guide**: read about any disease or pest the app knows, crop by crop, without taking a photo: the signs, the cause, the sprays with their doses, prevention and safety.
+- **Spray calculator**: pick a medicine (or start from a disease's spray) and the tank size (15, 16 or 20 litres), then give the number of tanks or the field size in acres or hectares. It works out the medicine per tank and in total, and how many full tanks the field needs (200 litres of water per acre by default; the farmer can change it).
+- **Good time to spray?**: the rain, wind and heat for the next 24 hours where the farmer is, turned into "spray now", "be careful" or "wait", with the best time to spray. An hour counts as bad if rain is likely in it or the next three hours (the spray must dry on the leaf), if the wind is 20 km/h or more (drift), or at 38 °C and above. This is the one tool that needs internet: it asks for the phone's location, rounds it to about 1 km, and sends it to [Open-Meteo](https://open-meteo.com), a free weather service with no account. The last forecast is kept on the phone.
+
+It works **without internet** once opened (apart from the weather), and for farmers photos never leave the phone. Results can be read aloud or shared (WhatsApp, SMS), past checks are kept on the phone and can be opened again, and every screen links to the free Kisan Call Centre (1800-180-1551).
 
 A **field test mode** for the project team (behind a tester code) saves checked photos, with the place and the app's answer, to a database, and collects what the farmer, an expert or dealer, and other AI apps (ChatGPT, Astra, Claude) said about the same plant, so the answers can be compared. See [Field test mode](#field-test-mode).
 
@@ -85,6 +91,9 @@ Environment variables on Vercel (server side only; none of them may start with `
 | `src/locales/` | One file per language: every word on screen and all disease/nutrient text |
 | `src/lib/diagnose.ts` | Turns model scores into "disease / healthy / not sure / other crop" |
 | `src/lib/model.ts` | Loads and runs the model in the browser |
+| `src/lib/tools.ts` | The spray calculator's sums and the spray-weather rules (Open-Meteo forecast, rating each hour, best time) |
+| `src/components/CropGuide.tsx`, `SprayCalc.tsx`, `SprayWeather.tsx` | The crop guide, spray calculator and spray-weather screens |
+| `src/components/fx.tsx` | The look: contour-map lines, moving headlines, number count-ups, tilting cards, grass and pollen |
 | `public/model/` | The model (`crop-disease.onnx`) and its thresholds (`meta.json`) |
 | `ml/` | Training scripts (Python) |
 | `src/components/FieldTest.tsx`, `FieldSaveCard.tsx`, `src/lib/fieldTest.ts` | Field test mode: saving samples (with an outbox for no signal), opinions, the comparison table |
@@ -236,6 +245,8 @@ Pictures in the app itself (`public/hero-paddy-*.webp`, `public/crops/`), all cr
 - **Maize tile and the leaf cut-outs** (tomato, potato, pepper, apple, grape, orange, peach, cherry, strawberry, squash): healthy-leaf photos from PlantVillage, CC BY-SA 3.0, with the background removed.
 - **Logo** (`public/icon.svg`, `src/components/Logo.tsx`): drawn for this project.
 - **Fonts**: Baloo 2 and Mukta (SIL Open Font License), bundled through Fontsource so they work offline. **Animation**: [Motion](https://motion.dev), MIT.
+- **Contour lines** (the map-like rings behind the screens, like the height lines on a survey map of a field): drawn by code in `src/components/fx.tsx`, no image files.
+- **Weather** for "Good time to spray?": [Open-Meteo](https://open-meteo.com), data under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), credited on that screen and on the home screen.
 
 ## Limits
 
