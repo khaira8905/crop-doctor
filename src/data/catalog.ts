@@ -133,8 +133,9 @@ export const PHOTO_CROPS: CropId[] = [
   'strawberry', 'squash',
 ]
 
-/** Crops whose photo check was tested on few photos: results carry a note to confirm before spraying. */
-export const TRIAL_CROPS: CropId[] = ['rice']
+/** Crops whose photo check was right much less often on farms it had not seen: results never say "Very likely"
+ * and carry a note to confirm before spraying. */
+export const TRIAL_CROPS: CropId[] = ['rice', 'sugarcane']
 
 /** Crops whose classes have no healthy example: the photo check covers one disease only. */
 export const SINGLE_DISEASE_CROPS: CropId[] = ['orange']

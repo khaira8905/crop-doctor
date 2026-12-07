@@ -20,6 +20,8 @@ export interface ModelMeta {
   minContrast?: number
   /** Confidence bands (with crop known). */
   bands: { high: number; medium: number }
+  /** The same, for crops with their own validation photos (a hard crop says "not sure" more often). */
+  cropBands?: Partial<Record<string, { high: number; medium: number }>>
   /** For single-disease crops: minimum probability to report the disease. */
   singleDiseaseMin: number
 }
@@ -42,9 +44,10 @@ export interface Diagnosis {
   cropMass: number
 }
 
-function band(p: number, meta: ModelMeta): Diagnosis['confidence'] {
-  if (p >= meta.bands.high) return 'high'
-  if (p >= meta.bands.medium) return 'medium'
+function band(p: number, crop: CropId, meta: ModelMeta): Diagnosis['confidence'] {
+  const b = meta.cropBands?.[crop] ?? meta.bands
+  if (p >= b.high) return 'high'
+  if (p >= b.medium) return 'medium'
   return 'low'
 }
 
@@ -67,7 +70,7 @@ export function diagnose(probs: ArrayLike<number>, similarity: number, crop: Cro
   if (SINGLE_DISEASE_CROPS.includes(crop)) {
     const p = probs[idx[0]]
     const top = { id: ids[0], p }
-    if (p >= meta.singleDiseaseMin) return { ...base, status: 'disease', top, alternatives: [], confidence: band(p, meta) }
+    if (p >= meta.singleDiseaseMin) return { ...base, status: 'disease', top, alternatives: [], confidence: band(p, crop, meta) }
     return { ...base, status: 'not_detected', top, alternatives: [], confidence: 'low' }
   }
 
@@ -79,8 +82,8 @@ export function diagnose(probs: ArrayLike<number>, similarity: number, crop: Cro
     .map((id, k) => ({ id, p: probs[idx[k]] / cropMass }))
     .sort((a, b) => b.p - a.p)
   const top = scored[0]
-  // Trial crops were tested on few photo sessions: their scores are not trusted enough for "Very likely".
-  const raw = band(top.p, meta)
+  // Trial crops did much worse on farms the model had not seen: their scores are not trusted enough for "Very likely".
+  const raw = band(top.p, crop, meta)
   const confidence = raw === 'high' && TRIAL_CROPS.includes(crop) ? 'medium' : raw
   const alternatives = scored.slice(1).filter((s) => s.p >= 0.1).slice(0, 2)
 

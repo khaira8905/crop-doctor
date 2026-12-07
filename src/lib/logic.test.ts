@@ -126,13 +126,26 @@ describe('wheat, paddy and sugarcane', () => {
     expect(diagnose(p, sim, 'wheat', meta).status).toBe('disease')
     expect(diagnose(p, sim, 'wheat', { ...meta, cropMassFloors: { wheat: 0.3 } }).status).toBe('not_this_crop')
   })
+  it('uses a crop\'s own confidence bands when it has them', () => {
+    const p = probsFor({ wheat_rust: 0.6, wheat_healthy: 0.4 })
+    const meta = { ...M, bands: { high: 0.9, medium: 0.5 }, cropBands: {} }
+    expect(diagnose(p, sim, 'wheat', meta).confidence).toBe('medium')
+    expect(diagnose(p, sim, 'wheat', { ...meta, cropBands: { wheat: { high: 0.95, medium: 0.7 } } }).status).toBe('unsure')
+    expect(diagnose(p, sim, 'wheat', { ...meta, cropBands: { rice: { high: 0.95, medium: 0.7 } } }).confidence).toBe('medium')
+  })
 })
 
 describe('trial crops', () => {
-  it('never says "Very likely" for paddy', () => {
+  it('never says "Very likely" for paddy or sugarcane', () => {
     const d = diagnose(probsFor({ rice_brown_spot: 0.97 }), M.similarityFloor + 0.2, 'rice', M)
     expect(d.status).toBe('disease')
     expect(d.confidence).toBe('medium')
+    const s = diagnose(probsFor({ sugarcane_red_rot: 0.97 }), M.similarityFloor + 0.2, 'sugarcane', M)
+    expect(s.status).toBe('disease')
+    expect(s.confidence).toBe('medium')
+  })
+  it('still says "Very likely" for wheat', () => {
+    expect(diagnose(probsFor({ wheat_rust: 0.97 }), M.similarityFloor + 0.2, 'wheat', M).confidence).toBe('high')
   })
 })
 

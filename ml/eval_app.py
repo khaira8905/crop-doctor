@@ -60,6 +60,10 @@ def run(images, batch=32):
     return np.concatenate(P), np.concatenate(S)
 
 
+def bands(crop):
+    return meta.get("cropBands", {}).get(crop, meta["bands"])
+
+
 def diagnose(p, sim, crop):
     """Same rules as src/lib/diagnose.ts. Returns (status, class index or None, confidence)."""
     idx = np.flatnonzero(CROP_OF == crop)
@@ -73,13 +77,21 @@ def diagnose(p, sim, crop):
         return "not_this_crop", None, 0.0
     q = p[idx] / mass
     k, top = idx[q.argmax()], q.max()
-    if top < meta["bands"]["medium"]:
+    if top < bands(crop)["medium"]:
         return "unsure", k, top
     return ("healthy" if CLASSES[k].endswith("_healthy") else "disease"), k, top
 
 
-def evaluate(name, images, ys):
+def evaluate(name, images, ys, sources=None):
     P, S = run(images)
+    if sources is not None and len(np.unique(sources)) > 1:  # also per photo collection
+        for s in np.unique(sources):
+            m = sources == s
+            summary(f"  {s}", P[m], S[m], ys[m])
+    summary(name, P, S, ys)
+
+
+def summary(name, P, S, ys):
     n = answered = right = high = high_right = unsure = wrong_confident = 0
     for p, sim, y in zip(P, S, ys):
         crop = CROP_OF[y]
@@ -91,7 +103,7 @@ def evaluate(name, images, ys):
             answered += 1
             ok = (k == y) if status != "not_detected" else (k != y)
             right += ok
-            if conf >= meta["bands"]["high"] and crop not in TRIAL:  # the app never says "Very likely" for these
+            if conf >= bands(crop)["high"] and crop not in TRIAL:  # the app never says "Very likely" for these
                 high += 1
                 high_right += ok
         elif status == "unsure":
@@ -104,13 +116,15 @@ def evaluate(name, images, ys):
           f"right overall {right / n:5.1%} | wrong crop picked, still confident {wrong_confident / n:4.0%}", flush=True)
 
 
-print(f"model {EXPORT}: similarity floor {meta['similarityFloor']}, bands {meta['bands']}, crop-mass floor {meta['cropMassFloor']}")
+print(f"model {EXPORT}: similarity floor {meta['similarityFloor']}, bands {meta['bands']}, "
+      f"per crop {meta.get('cropBands', {})}, crop-mass floor {meta['cropMassFloor']}")
 sets = np.load(EXPORT / "eval_sets.npz")
 pd_paths, pd_y = plantdoc("test")
 evaluate("plantdoc", [load_rgb(p) for p in pd_paths], np.array(pd_y))
 for name in ("wheat", "sugarcane", "rice_leaf"):
     if f"paths_{name}" in sets:
-        evaluate(name, [load_rgb(p) for p in sets[f"paths_{name}"]], sets[f"y_{name}"])
+        evaluate(name, [load_rgb(p) for p in sets[f"paths_{name}"]], sets[f"y_{name}"],
+                 sets[f"sources_{name}"] if f"sources_{name}" in sets else None)
 
 # Images that are not leaves: sample photos shipped with scikit-learn, crops of them, plain colours, noise.
 import sklearn.datasets

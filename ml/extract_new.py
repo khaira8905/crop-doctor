@@ -9,7 +9,7 @@ import sys
 import numpy as np
 
 from features import extract
-from labels import CLASSES, paddy_extra, rice_leaf, sugarcane, wheat
+from labels import CLASSES, paddy_extra, rice_leaf, sugarcane, sugarcane_extra, wheat
 
 
 def save(name, paths, ys, groups=None, *, aug_copies, seed):
@@ -33,10 +33,12 @@ def save_named(name, paths, labels, groups, sources, *, aug_copies, seed):
 
 JOBS = {
     "paddy_extra": lambda: save_named("paddy_extra", *paddy_extra(), aug_copies=2, seed=15),
+    "sugarcane_extra": lambda: save_named("sugarcane_extra", *sugarcane_extra(), aug_copies=2, seed=16),
     "wheat": lambda: save("wheat", *wheat(), aug_copies=1, seed=11),  # already many crops of each picture
     "sugarcane": lambda: save("sugarcane", *sugarcane(), aug_copies=4, seed=12),  # small set: more variety
     "rice_leaf": lambda: save("rice_leaf", *rice_leaf(), aug_copies=6, seed=14),  # smallest set
 }
-for name in sys.argv[1:] or JOBS:  # python extract_new.py [wheat sugarcane rice_leaf]
+# paddy_extra is only for experiments (train_head.py does not use it): run it by name.
+for name in sys.argv[1:] or [n for n in JOBS if n != "paddy_extra"]:  # python extract_new.py [wheat sugarcane ...]
     JOBS[name]()
 print("done", file=sys.stderr)

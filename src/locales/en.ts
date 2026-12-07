@@ -64,7 +64,7 @@ export const ui = {
   nutrientTitle: 'Nutrient check',
   whereQuestion: 'Where do you see the problem?',
   patternQuestion: 'Which picture looks most like your plant?',
-  trialCrop: 'The {crop} photo check is new and was tested on few photos. Before you spray, confirm with your agriculture officer, KVK or the Kisan Call Centre.',
+  trialCrop: 'The {crop} photo check is new and has not been tested on enough farms yet. Before you spray, confirm with your agriculture officer, KVK or the Kisan Call Centre.',
   leafShape: 'Leaf shape',
   broadLeaf: 'Broad leaf',
   narrowLeaf: 'Long, narrow leaf (wheat, paddy, sugarcane, maize)',

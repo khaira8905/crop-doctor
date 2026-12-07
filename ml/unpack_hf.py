@@ -1,4 +1,4 @@
-"""Unpack the extra paddy photo sets (Hugging Face parquet files, AgML mirrors) into JPEG folders.
+"""Unpack the extra paddy and sugarcane photo sets (Hugging Face parquet files, AgML mirrors) into JPEG folders.
 
 Output: data/hf_img/<source>/<class id>/<n>.jpg (longest side at most 1024 px) and
 data/hf_img/index.csv with one row per photo: path, source, label_raw, class_id, orig_name,
@@ -39,7 +39,20 @@ SOURCES = {
     # Shakeel 2025 (Zenodo 10.5281/zenodo.15817084). CC BY 4.0. Partly re-uses Sethy photos.
     "shakeel": ("rice_leaf_disease_classification_2",
                 {"Bacterial leaf blight": BLB, "Brown spot": BROWN, "Leaf Blast": BLAST}),
+    # Sugarcane, Shikalgar et al. 2024, Maharashtra, India. CC BY 4.0. The AgML mirror was no longer
+    # public on 2026-12-07. Mendeley Data 10.17632/7fbnxcbnhp ("Sugarcane Disease Dataset") has the
+    # same number of photos (3,358), so it is probably the original.
+    "shikalgar": ("sugarcane_disease_classification",
+                  {"BrownRust": "sugarcane_rust", "Healthy Leaves": "sugarcane_healthy", "YellowLeaf": "sugarcane_yellow_leaf",
+                   "Dried Leaves": None, "Mawa": None, "Mites": None, "RedSpot": None}),
+    # Sugarcane, Thite et al. 2023, Maharashtra, India. CC BY 4.0. "Viral Disease" is not only mosaic: left out.
+    "thite": ("sugarcane_leaf_disease_classification",
+              {"BrownRust": "sugarcane_rust", "Healthy": "sugarcane_healthy", "Yellow Leaf": "sugarcane_yellow_leaf",
+               "Banded Chlorosis": None, "Brown Spot": None, "Dried": None, "Grassy shoot": None,
+               "Pokkah Boeng": None, "Sett Rot": None, "Smut": None, "Viral Disease": None}),
 }
+PADDY_SOURCES = ("sethy", "dhan", "bacfun", "shakeel")
+SUGARCANE_SOURCES = ("shikalgar", "thite")
 
 SETHY_NAME = re.compile(r"^([A-Z]+\d+)_\d+$")  # BROWNSPOT7_134 -> series BROWNSPOT7
 
@@ -61,6 +74,9 @@ def main():
     rows = []
     for source, (folder, mapping) in SOURCES.items():
         files = sorted((HF / folder).glob("*/*.parquet"))
+        if not files:
+            print(f"{source}: no parquet files under {HF / folder}, left out")
+            continue
         meta = json.loads(pq.read_schema(files[0]).metadata[b"huggingface"])
         names = meta["info"]["features"]["label"]["names"]
         n = 0

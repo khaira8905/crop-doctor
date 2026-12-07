@@ -13,6 +13,7 @@ they are remapped to labels.CLASSES here.
 """
 import json
 import sys
+from datetime import date
 from pathlib import Path
 
 import numpy as np
@@ -115,34 +116,65 @@ def group_split(groups, y, test=0.15, val=0.15):
     return gpart[inv], size
 
 
-# --- Wheat, sugarcane, paddy (rice leaf close-ups) ---
-# (name, near-copy threshold, classes to use or None for all)
+# --- Wheat, sugarcane, paddy: field photos from several collections per crop ---
+# (name, near-copy threshold, [(feature file, collection name, collections inside it to leave out)])
+# The files of one crop are split together, so a photo that appears in two collections (some
+# collections re-use others' photos) still lands in one part only.
 SOURCES = [
-    ("wheat", 0.92, None),
-    ("sugarcane", 0.95, None),
-    ("rice_leaf", 0.92, None),
+    ("wheat", 0.92, [("wheat", "wdid", ())]),
+    ("sugarcane", 0.95, [("sugarcane", "original", ()), ("sugarcane_extra", None, ())]),
+    # Paddy: close-ups only. Adding the other open paddy collections (paddy_extra: Dhan-Shomadhan,
+    # Sethy, Shakeel) was tried on 2026-12-07 and made the close-ups much worse (on test photos
+    # neither model trained on, right overall 33% -> 7%); trained on those collections, the model
+    # was right on 20% of the close-ups. They teach the collection, not the disease. To try again:
+    #   ("rice_leaf", 0.92, [("rice_leaf", "closeups", ()), ("paddy_extra", None, ("bacfun",))])
+    # (the bacterial/fungal set is mostly the same photos as the close-ups, so it stays out).
+    ("rice_leaf", 0.92, [("rice_leaf", "closeups", ())]),
 ]
-NEW = {}  # name -> {"tr": (X, y), "val": (X, y), "test": (X, y), "test_paths": paths}
-for name, threshold, keep in SOURCES:
-    d = np.load(f"feat_{name}.npz")
-    y_all = np.array([INDEX.get(c, -1) for c in d["classes"]])[d["y"]]  # the file's own class list -> CLASSES
-    assert (y_all >= 0).all(), f"feat_{name}.npz has photos of classes that are no longer used"
-    src = d["src"]
-    f = first_rows(src)
-    assert (src[f] == np.arange(len(d["paths"]))).all()
-    grp = near_copy_groups(d["X"][f], threshold, d["group"][f] if "group" in d else None)
-    part_photo, sizes = group_split(grp, y_all[f])
-    part = part_photo[src]
-    if keep is not None:
-        part = np.where(np.isin(y_all, [INDEX[c] for c in keep]), part, "skip")
+NEW = {}  # name -> {"tr", "val", "test": (X, y), "test_paths", "test_sources"}
+for name, threshold, files in SOURCES:
+    Xs, ys, firsts, photo_of, groups, sources, paths = [], [], [], [], [], [], []
+    offset = 0
+    for file, collection, leave_out in files:
+        d = np.load(f"feat_{file}.npz")
+        y_all = np.array([INDEX.get(c, -1) for c in d["classes"]])[d["y"]]  # the file's own class list -> CLASSES
+        src = d["src"]
+        f = first_rows(src)
+        assert (src[f] == np.arange(len(d["paths"]))).all()
+        source = d["source"] if "source" in d else np.full(len(src), collection)
+        use = (y_all >= 0) & ~np.isin(source, leave_out)  # classes the app has no longer (tungro) are left out
+        n_photos = len(d["paths"])
+        photo_used = np.zeros(n_photos, bool)
+        photo_used[src[use & f]] = True
+        new_id = np.cumsum(photo_used) - 1  # renumber the photos that are kept
+        Xs.append(d["X"][use])
+        ys.append(y_all[use])
+        firsts.append(f[use])
+        photo_of.append(offset + new_id[src[use]])
+        g = d["group"][use] if "group" in d else src[use].astype(str)
+        groups.append(np.char.add(f"{file}:", g.astype(str)))
+        sources.append(source[use])
+        paths.append(d["paths"][src[use & f]])
+        offset += photo_used.sum()
+        dropped = n_photos - photo_used.sum()
+        if dropped:
+            print(f"  {file}: left out {dropped} photos (classes not in the app, or collections left out)")
+    X_c, y_c, f_c = np.concatenate(Xs), np.concatenate(ys), np.concatenate(firsts)
+    src_c, grp_c, source_c, paths_c = np.concatenate(photo_of), np.concatenate(groups), np.concatenate(sources), np.concatenate(paths)
+    grp = near_copy_groups(X_c[f_c], threshold, grp_c[f_c])
+    part_photo, sizes = group_split(grp, y_c[f_c])
+    part = part_photo[src_c]
+    te = (part == "test") & f_c
     NEW[name] = {
-        "tr": (d["X"][part == "train"], y_all[part == "train"]),
-        "val": (d["X"][(part == "val") & f], y_all[(part == "val") & f]),
-        "test": (d["X"][(part == "test") & f], y_all[(part == "test") & f]),
-        "test_paths": d["paths"][src[(part == "test") & f]],
+        "tr": (X_c[part == "train"], y_c[part == "train"]),
+        "val": (X_c[(part == "val") & f_c], y_c[(part == "val") & f_c]),
+        "test": (X_c[te], y_c[te]),
+        "test_paths": paths_c[src_c[te]],
+        "test_sources": source_c[te],
     }
-    print(f"{name}: {f.sum()} photos in {len(sizes)} groups (largest {sizes.max()}); "
-          + ", ".join(f"{p} {np.sum(part[f] == p)}" for p in ("train", "val", "test")), flush=True)
+    print(f"{name}: {f_c.sum()} photos in {len(sizes)} groups (largest {sizes.max()}); "
+          + ", ".join(f"{p} {np.sum(part[f_c] == p)}" for p in ("train", "val", "test"))
+          + " | by collection: " + ", ".join(f"{s} {np.sum(f_c & (source_c == s))}" for s in np.unique(source_c)), flush=True)
 
 # Field photos are scarce and closest to real use: repeat PlantDoc so it weighs more.
 REPEAT_PD = 3
@@ -263,18 +295,35 @@ for k, (_, y) in VAL.items():
         print(f"    conf>={th:.1f}: {m.mean():.2f} of photos, {ok[m].mean() if m.any() else float('nan'):.3f} correct")
 
 
-def threshold_for(precision):
-    """Lowest confidence at which validation answers are right at least this often, on every source."""
+def threshold_for(precision, sources):
+    """Lowest confidence at which validation answers are right at least this often, on every one of these sources."""
     def one(conf, correct):
         for th in np.linspace(0.2, 0.99, 80):
             m = conf >= th
             if m.sum() >= 20 and correct[m].mean() >= precision:
                 return float(th)
         return 0.99
-    return max(one(c, ok) for c, ok, _ in CONF.values())
+    return max(one(*CONF[k][:2]) for k in sources)
 
 
-band_high, band_medium = threshold_for(0.90), max(threshold_for(0.75), 0.45)  # below 45% we say "not sure"
+def bands_for(sources):
+    """"Very likely": right 9 times in 10; "Likely": 3 times in 4; below 45% we always say "not sure"."""
+    return threshold_for(0.90, sources), max(threshold_for(0.75, sources), 0.45)
+
+
+# The global bands come from PlantDoc (the crops without their own photo sets). Wheat, sugarcane
+# and paddy get their own, so a hard crop (paddy) says "not sure" more often without making the
+# others do the same.
+band_high, band_medium = bands_for(["plantdoc"])
+CROP_OF_SOURCE = {"wheat": "wheat", "sugarcane": "sugarcane", "rice_leaf": "rice"}
+crop_bands = {}
+for k in NEW:
+    # A crop's validation photos come from the same collections as its training photos, so its own
+    # bands are optimistic: they may be stricter than the global ones, never looser.
+    high, medium = bands_for([k])
+    medium = max(medium, band_medium)
+    crop_bands[CROP_OF_SOURCE[k]] = {"high": round(max(high, band_high, medium), 3), "medium": round(medium, 3)}
+print(f"bands per crop: {crop_bands}")
 crop_mass_floor = float(min(np.quantile(mass, 0.02) for _, _, mass in CONF.values()))
 # Crops with enough validation photos get their own floor (the 2nd percentile of their own photos,
 # at most 0.3): the global floor comes from the hardest field photos and lets other things through.
@@ -297,6 +346,14 @@ for k in ["plantdoc", *NEW]:
         per_class[CLASSES[c]] = (int(m.sum()), float(np.mean([restricted(p, c).argmax() == c for p in P[m]])))
 for name, (n, a) in sorted(per_class.items()):
     print(f"  {name:32s} n={n:4d} crop-known acc {a:.2f}")
+# The same, per photo collection (test photos only; every collection was also in training).
+for k, v in NEW.items():
+    X, y = v["test"]
+    P = softmax(logits(X) / T)
+    ok = np.array([restricted(p, c).argmax() == c for p, c in zip(P, y)])
+    for s in np.unique(v["test_sources"]):
+        m = v["test_sources"] == s
+        print(f"  {k:10s} collection {s:10s} n={m.sum():4d} crop-known acc {ok[m].mean():.2f}")
 
 # --- Build one ONNX graph: image -> probabilities + similarity ---
 m = onnx.load_from_string(mobilenet_feature_model())
@@ -337,6 +394,8 @@ onnx.checker.check_model(m)
 onnx.save(m, OUT / "crop-disease-fp32.onnx")
 
 meta = {
+    # Saved with every field-test sample, so results can be traced to the model that gave them.
+    "version": f"{len(CLASSES)}c-{best}-{date.today().isoformat()}",
     "classes": CLASSES,
     "input": {"name": "input", "size": 224, "resize": 256, "mean": [0.485, 0.456, 0.406], "std": [0.229, 0.224, 0.225], "layout": "NCHW"},
     "outputs": {"probs": "probs", "similarity": "sim"},
@@ -345,6 +404,7 @@ meta = {
     "cropMassFloors": crop_floors,
     "minContrast": 0.02,  # brightness spread (0-1); real test photos are all above 0.03
     "bands": {"high": round(band_high, 3), "medium": round(band_medium, 3)},
+    "cropBands": crop_bands,
     "singleDiseaseMin": 0.5,
     "temperature": round(float(T), 3),
     "config": best,
@@ -353,5 +413,6 @@ meta = {
 (OUT / "meta.json").write_text(json.dumps(meta, indent=2))
 np.savez_compressed(OUT / "eval_sets.npz", **{f"X_{k}": X for k, (X, _) in TEST.items()},
                     **{f"y_{k}": y for k, (_, y) in TEST.items()},
-                    **{f"paths_{k}": v["test_paths"] for k, v in NEW.items()})
+                    **{f"paths_{k}": v["test_paths"] for k, v in NEW.items()},
+                    **{f"sources_{k}": v["test_sources"] for k, v in NEW.items()})
 print("exported", OUT)
