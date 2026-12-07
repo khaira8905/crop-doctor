@@ -237,9 +237,13 @@ export const PHOTO_CROPS: CropId[] = [
 /** Crops with advice in the crop guide but no photo check yet (no open photo sets to learn from). */
 export const GUIDE_CROPS: CropId[] = ['mustard', 'peas', 'spinach', 'lentil', 'cucumber']
 
-/** Crops whose photo check was right much less often on farms it had not seen, or whose photos all came from
- * one place or one background: results never say "Very likely" and carry a note to confirm before spraying. */
-export const TRIAL_CROPS: CropId[] = ['rice', 'sugarcane', 'radish']
+/** Crops whose photo check was right much less often on farms it had not seen, or was right less than 8 times
+ * in 10 on its own test photos, or whose photos all came from one collection (so it could not be tested on
+ * photos from elsewhere): results never say "Very likely" and carry a note to confirm before spraying.
+ * Cauliflower and black gram, with two or three collections each and 85 % or more right, are not. */
+export const TRIAL_CROPS: CropId[] = [
+  'rice', 'sugarcane', 'bottlegourd', 'okra', 'brinjal', 'chilli', 'onion', 'squash', 'luffa', 'radish',
+]
 
 /** Crops picked every few days, where the waiting time on the label before picking matters most. */
 export const PICKED_OFTEN: CropId[] = [
