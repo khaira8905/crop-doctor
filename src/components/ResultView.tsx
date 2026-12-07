@@ -1,7 +1,7 @@
 import { AlertTriangle, Bug, Calculator, CircleHelp, HeartPulse, ImageOff, Phone, Repeat, Share2, ShieldAlert, Sprout, Volume2, VolumeX } from 'lucide-react'
 import { animate, AnimatePresence, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react'
 import { useEffect, useState } from 'react'
-import { DISEASES, KISAN_CALL_CENTRE, TRIAL_CROPS, type ClassId, type Spray } from '../data/catalog'
+import { ADVICE, DISEASES, KISAN_CALL_CENTRE, TRIAL_CROPS, type AdviceId, type Spray } from '../data/catalog'
 import type { Diagnosis } from '../lib/diagnose'
 import { sprayLines } from '../lib/format'
 import { motionTokens, riseItem, springs, staggerList } from '../lib/motion'
@@ -373,9 +373,9 @@ function Headline({ d }: { d: Diagnosis }) {
 }
 
 /** Cause, signs, what to do, sprays and prevention for one disease. Also used by the crop guide. */
-export function DiseaseDetails({ id, onCalc }: { id: ClassId; onCalc?: (spray: Spray) => void }) {
+export function DiseaseDetails({ id, onCalc }: { id: AdviceId; onCalc?: (spray: Spray) => void }) {
   const { locale, t } = useLocale()
-  const facts = DISEASES[id]
+  const facts = ADVICE[id]
   const text = locale.diseases[id]
   const chemical = facts.sprays.filter((s) => !s.organic)
   const organic = facts.sprays.filter((s) => s.organic)

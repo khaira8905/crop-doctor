@@ -1,8 +1,8 @@
-import { Check, Phone, Sprout } from 'lucide-react'
+import { BookOpen, Check, Phone, Sprout } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useState } from 'react'
-import { CROP_EMOJI, KISAN_CALL_CENTRE, PHOTO_CROPS, TRIAL_CROPS, type CropId } from '../data/catalog'
-import { CROP_PHOTO, FIELD_CROPS } from '../data/cropPhotos'
+import { CROP_EMOJI, GUIDE_CROPS, KISAN_CALL_CENTRE, PHOTO_CROPS, TRIAL_CROPS, type CropId } from '../data/catalog'
+import { CROP_PHOTO, FIELD_CROPS, FRUIT_CROPS } from '../data/cropPhotos'
 import { motionTokens, riseItem, springs, staggerList } from '../lib/motion'
 import { useLocale } from '../locales'
 import { Button, Card, LinkButton } from './ui'
@@ -10,7 +10,12 @@ import { Button, Card, LinkButton } from './ui'
 /** How long the chosen card shows its tick before the next screen slides in. */
 const PICK_DELAY_MS = 320
 
-export function CropPicker({ onPick, onNutrients }: { onPick: (crop: CropId) => void; onNutrients: () => void }) {
+export function CropPicker({ onPick, onNutrients, onGuide }: {
+  onPick: (crop: CropId) => void
+  onNutrients: () => void
+  /** Open the crop guide for a crop the photo check does not know yet. */
+  onGuide: (crop: CropId) => void
+}) {
   const { t } = useLocale()
   const reduce = useReducedMotion()
   const [other, setOther] = useState(false)
@@ -38,7 +43,8 @@ export function CropPicker({ onPick, onNutrients }: { onPick: (crop: CropId) => 
   }
 
   const field = PHOTO_CROPS.filter((c) => FIELD_CROPS.includes(c))
-  const garden = PHOTO_CROPS.filter((c) => !FIELD_CROPS.includes(c))
+  const veg = PHOTO_CROPS.filter((c) => !FIELD_CROPS.includes(c) && !FRUIT_CROPS.includes(c))
+  const fruit = PHOTO_CROPS.filter((c) => FRUIT_CROPS.includes(c))
 
   return (
     <div className="space-y-6">
@@ -56,9 +62,21 @@ export function CropPicker({ onPick, onNutrients }: { onPick: (crop: CropId) => 
         ))}
       </CropGroup>
 
-      <CropGroup title={t('gardenCrops')}>
-        {garden.map((crop) => (
+      <CropGroup title={t('vegCrops')}>
+        {veg.map((crop) => (
           <CropCard key={crop} crop={crop} picked={picked} onPick={pick} />
+        ))}
+      </CropGroup>
+
+      <CropGroup title={t('fruitCrops')}>
+        {fruit.map((crop) => (
+          <CropCard key={crop} crop={crop} picked={picked} onPick={pick} />
+        ))}
+      </CropGroup>
+
+      <CropGroup title={t('guideCrops')}>
+        {GUIDE_CROPS.map((crop) => (
+          <GuideCard key={crop} crop={crop} onOpen={onGuide} />
         ))}
         <motion.button
           variants={riseItem}
@@ -73,6 +91,28 @@ export function CropPicker({ onPick, onNutrients }: { onPick: (crop: CropId) => 
         </motion.button>
       </CropGroup>
     </div>
+  )
+}
+
+/** A crop with advice but no photo check: opens the crop guide. */
+function GuideCard({ crop, onOpen }: { crop: CropId; onOpen: (crop: CropId) => void }) {
+  const { locale, t } = useLocale()
+  return (
+    <motion.button
+      variants={riseItem}
+      type="button"
+      onClick={() => onOpen(crop)}
+      whileHover={{ y: -3 }}
+      whileTap={{ scale: motionTokens.scale.press }}
+      transition={springs.snappy}
+      className="relative flex min-h-28 flex-col justify-end rounded-[22px] bg-white p-3 text-left ring-1 ring-khet-900/10"
+    >
+      <span aria-hidden className="absolute right-3 top-2 text-4xl">{CROP_EMOJI[crop]}</span>
+      <span className="font-display text-lg font-bold leading-tight text-ink">{locale.crops[crop]}</span>
+      <span className="mt-0.5 flex items-center gap-1 text-xs font-semibold text-mitti-700">
+        <BookOpen size={13} aria-hidden /> {t('guideShort')}
+      </span>
+    </motion.button>
   )
 }
 

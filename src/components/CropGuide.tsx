@@ -1,6 +1,6 @@
 import { Bug, ChevronRight, Phone, ShieldAlert, Sprout } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
-import { DISEASES, KISAN_CALL_CENTRE, PHOTO_CROPS, classesForCrop, type ClassId, type CropId, type Spray } from '../data/catalog'
+import { ADVICE, CROP_EMOJI, GUIDE_CROPS, KISAN_CALL_CENTRE, PHOTO_CROPS, adviceForCrop, type AdviceId, type CropId, type Spray } from '../data/catalog'
 import { CROP_PHOTO } from '../data/cropPhotos'
 import { riseItem, springs, staggerList } from '../lib/motion'
 import { useLocale } from '../locales'
@@ -11,15 +11,15 @@ import { LinkButton, Pill } from './ui'
 const URGENCY_DOT = { high: 'bg-mirch-600', medium: 'bg-sarson-400', low: 'bg-sky-500', none: 'bg-dhaan-500' } as const
 const URGENCY_KEY = { high: 'urgencyHighShort', medium: 'urgencyMediumShort', low: 'urgencyLowShort' } as const
 
-const problemsOf = (crop: CropId) => classesForCrop(crop).filter((c) => DISEASES[c].kind !== 'healthy')
+const problemsOf = (crop: CropId) => adviceForCrop(crop).filter((c) => ADVICE[c].kind !== 'healthy')
 
 /** Read about any disease the app knows, without a photo: crop, then disease, then the advice. */
 export function CropGuide({ crop, disease, onCrop, onDisease, onCalc }: {
   crop?: CropId
-  disease?: ClassId
+  disease?: AdviceId
   onCrop: (crop: CropId) => void
-  onDisease: (id: ClassId) => void
-  onCalc: (spray: Spray, from: ClassId) => void
+  onDisease: (id: AdviceId) => void
+  onCalc: (spray: Spray, from: AdviceId) => void
 }) {
   if (disease) return <DiseasePage id={disease} onCalc={onCalc} />
   if (crop) return <DiseaseList crop={crop} onDisease={onDisease} />
@@ -42,7 +42,7 @@ function Title({ text, sub }: { text: string; sub?: string }) {
 function CropList({ onCrop }: { onCrop: (crop: CropId) => void }) {
   const { locale, t } = useLocale()
   const reduce = useReducedMotion()
-  const crops = PHOTO_CROPS.filter((c) => problemsOf(c).length > 0)
+  const crops = [...PHOTO_CROPS, ...GUIDE_CROPS].filter((c) => problemsOf(c).length > 0)
   return (
     <div className="space-y-5">
       <Title text={t('guideTitle')} sub={t('guidePickCrop')} />
@@ -67,6 +67,7 @@ function CropList({ onCrop }: { onCrop: (crop: CropId) => void }) {
                   <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-khet-950/90 via-khet-950/20 to-transparent" />
                 </>
               )}
+              {!photo && <span aria-hidden className="absolute right-3 top-2 text-5xl">{CROP_EMOJI[c]}</span>}
               {photo?.kind === 'leaf' && (
                 <img src={photo.src} alt="" loading="lazy" className="absolute -right-3 -top-2 h-24 w-24 rotate-[-10deg] object-contain drop-shadow-[0_8px_10px_rgba(20,36,27,.25)] transition-transform duration-500 group-hover:rotate-6 group-hover:scale-110" />
               )}
@@ -82,11 +83,11 @@ function CropList({ onCrop }: { onCrop: (crop: CropId) => void }) {
   )
 }
 
-function DiseaseList({ crop, onDisease }: { crop: CropId; onDisease: (id: ClassId) => void }) {
+function DiseaseList({ crop, onDisease }: { crop: CropId; onDisease: (id: AdviceId) => void }) {
   const { locale, t } = useLocale()
   const reduce = useReducedMotion()
   const photo = CROP_PHOTO[crop]
-  const list = problemsOf(crop).sort((a, b) => rank(DISEASES[a].urgency) - rank(DISEASES[b].urgency))
+  const list = problemsOf(crop).sort((a, b) => rank(ADVICE[a].urgency) - rank(ADVICE[b].urgency))
   return (
     <div className="space-y-5">
       <motion.div
@@ -96,6 +97,7 @@ function DiseaseList({ crop, onDisease }: { crop: CropId; onDisease: (id: ClassI
         className="relative flex items-center gap-4 overflow-hidden rounded-[26px] bg-khet-900 p-4 text-white"
       >
         <Contours className="pointer-events-none absolute inset-0 h-full w-full text-white/[0.1]" />
+        {!photo && <span aria-hidden className="relative flex h-20 w-20 shrink-0 items-center justify-center rounded-[18px] bg-patta text-5xl">{CROP_EMOJI[crop]}</span>}
         {photo && (
           <img src={photo.src} alt="" className={`relative h-20 w-20 shrink-0 rounded-[18px] ${photo.kind === 'field' ? 'object-cover' : 'object-contain p-1.5'}`} style={{ background: photo.tint }} />
         )}
@@ -105,9 +107,13 @@ function DiseaseList({ crop, onDisease }: { crop: CropId; onDisease: (id: ClassI
         </div>
       </motion.div>
 
+      {GUIDE_CROPS.includes(crop) && (
+        <p className="rounded-2xl bg-sarson-50 p-3 text-ink ring-1 ring-sarson-400/50">{t('guideOnlyNote', { crop: locale.crops[crop] })}</p>
+      )}
+
       <motion.ul className="space-y-3" variants={staggerList} initial={reduce ? false : 'hidden'} animate="visible">
         {list.map((id) => {
-          const f = DISEASES[id]
+          const f = ADVICE[id]
           const KindIcon = f.kind === 'pest' ? Bug : f.kind === 'virus' ? ShieldAlert : Sprout
           return (
             <motion.li key={id} variants={riseItem}>
@@ -142,10 +148,10 @@ function DiseaseList({ crop, onDisease }: { crop: CropId; onDisease: (id: ClassI
   )
 }
 
-function DiseasePage({ id, onCalc }: { id: ClassId; onCalc: (spray: Spray, from: ClassId) => void }) {
+function DiseasePage({ id, onCalc }: { id: AdviceId; onCalc: (spray: Spray, from: AdviceId) => void }) {
   const { locale, t } = useLocale()
   const reduce = useReducedMotion()
-  const f = DISEASES[id]
+  const f = ADVICE[id]
   const photo = CROP_PHOTO[f.crop]
   const KindIcon = f.kind === 'pest' ? Bug : f.kind === 'virus' ? ShieldAlert : Sprout
   return (

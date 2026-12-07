@@ -19,7 +19,7 @@ import { Scanning } from './components/Scanning'
 import { SprayCalc } from './components/SprayCalc'
 import { SprayWeather } from './components/SprayWeather'
 import { Button, Card } from './components/ui'
-import { DISEASES, type ClassId, type CropId, type Spray } from './data/catalog'
+import { ADVICE, type AdviceId, type CropId, type Spray } from './data/catalog'
 import { diagnose, type Diagnosis } from './lib/diagnose'
 import { clearFieldSettings, loadFieldSettings, uploadPending, type FieldSettings } from './lib/fieldTest'
 import { addHistory, clearHistory, loadHistory, type HistoryEntry } from './lib/history'
@@ -38,9 +38,9 @@ type Screen =
   | { name: 'nutrient' }
   | { name: 'history' }
   | { name: 'field'; openId?: string }
-  | { name: 'guide'; crop?: CropId; disease?: ClassId }
+  | { name: 'guide'; crop?: CropId; disease?: AdviceId }
   /** `from` is the disease whose advice opened the calculator, to go back to it. */
-  | { name: 'calc'; spray?: Spray; from?: ClassId }
+  | { name: 'calc'; spray?: Spray; from?: AdviceId }
   | { name: 'weather' }
 
 /** How deep each screen sits: moving deeper slides in from the right, going back from the left. */
@@ -207,7 +207,7 @@ export default function App() {
         if (screen.crop) return () => setScreen({ name: 'guide' })
         return home
       case 'calc':
-        if (screen.from) return () => setScreen({ name: 'guide', crop: DISEASES[screen.from!].crop, disease: screen.from })
+        if (screen.from) return () => setScreen({ name: 'guide', crop: ADVICE[screen.from!].crop, disease: screen.from })
         return home
       default: return undefined
     }
@@ -242,7 +242,7 @@ export default function App() {
               onWeather={() => setScreen({ name: 'weather' })}
             />
           )}
-          {screen.name === 'crop' && <CropPicker onPick={(crop) => setScreen({ name: 'photo', crop })} onNutrients={() => setScreen({ name: 'nutrient' })} />}
+          {screen.name === 'crop' && <CropPicker onPick={(crop) => setScreen({ name: 'photo', crop })} onNutrients={() => setScreen({ name: 'nutrient' })} onGuide={(crop) => setScreen({ name: 'guide', crop })} />}
           {screen.name === 'photo' && <PhotoStep crop={screen.crop} onPhoto={(file) => check(screen.crop, file)} />}
           {screen.name === 'working' && <Scanning photoUrl={screen.photoUrl} crop={screen.crop} modelLoading={screen.modelLoading} />}
           {screen.name === 'result' && (
@@ -291,7 +291,7 @@ export default function App() {
               crop={screen.crop}
               disease={screen.disease}
               onCrop={(crop) => setScreen({ name: 'guide', crop })}
-              onDisease={(disease) => setScreen({ name: 'guide', crop: DISEASES[disease].crop, disease })}
+              onDisease={(disease) => setScreen({ name: 'guide', crop: ADVICE[disease].crop, disease })}
               onCalc={(spray, from) => setScreen({ name: 'calc', spray, from })}
             />
           )}
