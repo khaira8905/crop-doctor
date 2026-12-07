@@ -2,10 +2,12 @@ import { AlertTriangle } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
+import { CropGuide } from './components/CropGuide'
 import { CropPicker } from './components/CropPicker'
 import { CursorTrail } from './components/CursorTrail'
 import { FieldSaveCard } from './components/FieldSaveCard'
 import { FieldTest } from './components/FieldTest'
+import { Contours } from './components/fx'
 import { Header } from './components/Header'
 import { HistoryView } from './components/HistoryView'
 import { Home } from './components/Home'
@@ -14,8 +16,10 @@ import { NutrientCheck } from './components/NutrientCheck'
 import { PhotoStep } from './components/PhotoStep'
 import { ResultView } from './components/ResultView'
 import { Scanning } from './components/Scanning'
+import { SprayCalc } from './components/SprayCalc'
+import { SprayWeather } from './components/SprayWeather'
 import { Button, Card } from './components/ui'
-import type { CropId } from './data/catalog'
+import { DISEASES, type ClassId, type CropId, type Spray } from './data/catalog'
 import { diagnose, type Diagnosis } from './lib/diagnose'
 import { clearFieldSettings, loadFieldSettings, uploadPending, type FieldSettings } from './lib/fieldTest'
 import { addHistory, clearHistory, loadHistory, type HistoryEntry } from './lib/history'
@@ -34,10 +38,27 @@ type Screen =
   | { name: 'nutrient' }
   | { name: 'history' }
   | { name: 'field'; openId?: string }
+  | { name: 'guide'; crop?: CropId; disease?: ClassId }
+  /** `from` is the disease whose advice opened the calculator, to go back to it. */
+  | { name: 'calc'; spray?: Spray; from?: ClassId }
+  | { name: 'weather' }
 
 /** How deep each screen sits: moving deeper slides in from the right, going back from the left. */
-const DEPTH: Record<Screen['name'], number> = {
-  home: 0, crop: 1, nutrient: 1, history: 1, field: 1, photo: 2, working: 3, result: 4, error: 4,
+function depth(s: Screen): number {
+  switch (s.name) {
+    case 'home': return 0
+    case 'photo': return 2
+    case 'working': return 3
+    case 'result': case 'error': return 4
+    case 'guide': return 1 + (s.crop ? 1 : 0) + (s.disease ? 1 : 0)
+    case 'calc': return s.from ? 4 : 1
+    default: return 1
+  }
+}
+
+/** A screen counts as new (and slides in) when this changes. */
+function screenKey(s: Screen): string {
+  return s.name === 'guide' ? `guide-${s.crop ?? ''}-${s.disease ?? ''}` : s.name
 }
 
 const LANG_KEY = 'crop-doctor:lang'
@@ -119,14 +140,16 @@ export default function App() {
   // Each new screen starts at the top.
   useEffect(() => {
     window.scrollTo(0, 0)
-  }, [screen.name])
+  }, [screenKey(screen)])
 
   // Direction of the last move, for the slide.
-  const prevDepth = useRef(DEPTH[screen.name])
-  const direction = DEPTH[screen.name] >= prevDepth.current ? 1 : -1
+  const key = screenKey(screen)
+  const prevDepth = useRef(depth(screen))
+  const direction = depth(screen) >= prevDepth.current ? 1 : -1
   useEffect(() => {
-    prevDepth.current = DEPTH[screen.name]
-  }, [screen.name])
+    prevDepth.current = depth(screen)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key])
 
   const check = useCallback(async (crop: CropId, file: File) => {
     const photoUrl = URL.createObjectURL(file)
@@ -174,6 +197,14 @@ export default function App() {
         if (screen.fromHistory) return () => setScreen({ name: 'history' })
         return () => setScreen({ name: 'photo', crop: screen.crop })
       case 'error': return () => setScreen({ name: 'photo', crop: screen.crop })
+      case 'weather': return home
+      case 'guide':
+        if (screen.disease) return () => setScreen({ name: 'guide', crop: screen.crop })
+        if (screen.crop) return () => setScreen({ name: 'guide' })
+        return home
+      case 'calc':
+        if (screen.from) return () => setScreen({ name: 'guide', crop: DISEASES[screen.from!].crop, disease: screen.from })
+        return home
       default: return undefined
     }
   })()
@@ -181,14 +212,16 @@ export default function App() {
 
   return (
     <LocaleContext.Provider value={ctx}>
+      {/* A survey map of the fields, drifting slowly behind every screen. */}
+      <Contours drift={!reduce} className="pointer-events-none fixed inset-0 -z-10 h-full w-full text-khet-900/[0.07]" />
       <CursorTrail />
       <Header onBack={back} onHome={home} />
-      <main className="mx-auto max-w-xl overflow-x-clip px-4 pb-16 pt-4">
+      <main className={`mx-auto overflow-x-clip px-4 pb-16 pt-4 ${screen.name === 'home' ? 'max-w-3xl' : 'max-w-xl'}`}>
         {/* Enter-only slide: the old screen leaves at once, so nothing stale can be tapped. */}
         <motion.div
-          key={screen.name}
-          initial={reduce ? false : { opacity: 0, x: direction * motionTokens.distance.slide }}
-          animate={{ opacity: 1, x: 0 }}
+          key={key}
+          initial={reduce ? false : { opacity: 0, x: direction * motionTokens.distance.slide, scale: 0.97, filter: 'blur(6px)' }}
+          animate={{ opacity: 1, x: 0, scale: 1, filter: 'blur(0px)', transitionEnd: { filter: 'none' } }}
           transition={springs.gentle}
         >
           {screen.name === 'home' && (
@@ -200,6 +233,9 @@ export default function App() {
               onHistory={() => setScreen({ name: 'history' })}
               fieldMode={fieldSettings !== null}
               onFieldTest={() => setScreen({ name: 'field' })}
+              onGuide={() => setScreen({ name: 'guide' })}
+              onCalc={() => setScreen({ name: 'calc' })}
+              onWeather={() => setScreen({ name: 'weather' })}
             />
           )}
           {screen.name === 'crop' && <CropPicker onPick={(crop) => setScreen({ name: 'photo', crop })} onNutrients={() => setScreen({ name: 'nutrient' })} />}
@@ -212,6 +248,7 @@ export default function App() {
               onRetake={() => setScreen({ name: 'photo', crop: screen.crop })}
               onNutrients={() => setScreen({ name: 'nutrient' })}
               onHome={home}
+              onCalc={(spray) => setScreen({ name: 'calc', spray })}
             />
           )}
           {screen.name === 'result' && fieldSettings && screen.photo && (
@@ -245,6 +282,17 @@ export default function App() {
             </Card>
           )}
           {screen.name === 'nutrient' && <NutrientCheck onDone={home} />}
+          {screen.name === 'guide' && (
+            <CropGuide
+              crop={screen.crop}
+              disease={screen.disease}
+              onCrop={(crop) => setScreen({ name: 'guide', crop })}
+              onDisease={(disease) => setScreen({ name: 'guide', crop: DISEASES[disease].crop, disease })}
+              onCalc={(spray, from) => setScreen({ name: 'calc', spray, from })}
+            />
+          )}
+          {screen.name === 'calc' && <SprayCalc spray={screen.spray} />}
+          {screen.name === 'weather' && <SprayWeather />}
           {screen.name === 'history' && (
             <HistoryView
               entries={history}
