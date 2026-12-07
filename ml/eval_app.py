@@ -80,12 +80,12 @@ def diagnose(p, sim, crop, leaf=np.inf):
         return "unsure", None, 0.0
     if crop in SINGLE:
         return for_crop(p, crop)
-    mass = p[CROP_OF == crop].sum()
-    if mass < meta.get("cropMassFloors", {}).get(crop, meta["cropMassFloor"]):
-        if "otherCropMin" in meta:
-            m, other = max((p[CROP_OF == c].sum(), c) for c in MODEL_CROPS if c != crop)
-            if m >= meta["otherCropMin"]:
-                return for_crop(p, other)
+    # Clearly another crop (even if the picked crop has a little probability): answer for that crop.
+    if "otherCropMin" in meta:
+        m, other = max((p[CROP_OF == c].sum(), c) for c in MODEL_CROPS if c != crop)
+        if m >= meta["otherCropMin"]:
+            return for_crop(p, other)
+    if p[CROP_OF == crop].sum() < meta.get("cropMassFloors", {}).get(crop, meta["cropMassFloor"]):
         return "not_this_crop", None, 0.0
     return for_crop(p, crop)
 
