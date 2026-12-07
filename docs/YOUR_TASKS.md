@@ -6,6 +6,10 @@ These steps need your accounts, your keys or your judgement.
 Steps 1 and 2 can be handed to **Claude Cowork**, which does them in your browser: paste the
 prompt in [`COWORK_PROMPT.md`](COWORK_PROMPT.md).
 
+Steps 1 and 2 are done: the app is live at https://crop-doctor-rose.vercel.app and passed every
+live test. The last account steps (the `fasal-saathi` address, deleting two test photos, the
+optional Anthropic key) are in [`COWORK_FINISH_PROMPT.md`](COWORK_FINISH_PROMPT.md).
+
 ## 1. Create the GitHub repository (2 minutes) — needed before deployment
 
 Claude's GitHub access cannot create repositories, so:
